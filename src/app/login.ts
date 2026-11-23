@@ -1,10 +1,11 @@
 /* Pantalla de acceso: QR de sesión (temporal, de un solo uso) o cuenta corporativa.
    También: aprobación del QR desde el teléfono (#qr-aprobar/<id>/<nonce>) y nueva contraseña (#nueva-clave). */
-import { ACCESO_ABIERTO, backendListo, entrarConClave, registrar, recuperar, nuevaClave, perfil, qrNuevo, qrEstado, qrCanjear, qrMarcarEscaneado, qrAprobar, ROL_TXT, type SesionQR, type EstadoQR } from './auth';
+import { ACCESO_ABIERTO, backendListo, entrarConClave, entrarComoInvitado, registrar, recuperar, nuevaClave, perfil, qrNuevo, qrEstado, qrCanjear, qrMarcarEscaneado, qrAprobar, ROL_TXT, type SesionQR, type EstadoQR } from './auth';
 import { esc, ic, toast } from './ui';
 
 type Tab = 'qr' | 'cuenta' | 'registro' | 'recuperar';
-let tab: Tab = ACCESO_ABIERTO ? 'cuenta' : 'qr';
+const esMovilDevice = typeof window !== 'undefined' && (window.innerWidth <= 720 || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent));
+let tab: Tab = (ACCESO_ABIERTO || esMovilDevice) ? 'cuenta' : 'qr';
 let qr: SesionQR | null = null;
 let qrEst: EstadoQR = 'esperando';
 let poll = 0; let tick = 0;
@@ -93,6 +94,7 @@ function pintar(): void {
             <div id="qrEstado" class="qr-state"></div>
             <small id="qrCuenta" class="acc-muted"></small>
             <button class="acc-btn ghost" data-acc="nuevoQR">${ic('reset', 1.8)} Generar otro código</button>
+            <button type="button" class="acc-btn ghost acc-btn-demo" data-acc="demo" style="margin-top:6px">${ic('eye', 1.8)} Entrar como invitado (Consulta)</button>
             <p class="acc-muted acc-fine">El código es único, vence en 2 minutos y se usa una sola vez. Lo aprueba una persona con sesión activa en otro dispositivo.</p>
           </div>
         </div>` : tab === 'cuenta' ? `
@@ -101,6 +103,10 @@ function pintar(): void {
           <label>Contraseña<span class="acc-in">${SVG.lock}<input type="password" name="clave" autocomplete="current-password" required><button type="button" class="acc-ojo" data-acc="ojo" aria-label="Mostrar contraseña">${SVG.ojo}</button></span></label>
           <button class="acc-btn pri">Ingresar ${ic('arrowR', 2)}</button>
           ${ACCESO_ABIERTO ? '<p class="acc-muted acc-fine">Prototipo con acceso abierto: entra con cualquier correo y una contraseña. La primera vez se crea tu cuenta; después usa la misma contraseña.</p>' : '<div class="acc-links"><button type="button" data-acc="tab" data-v="recuperar">¿Olvidaste tu contraseña?</button><button type="button" data-acc="solicitar">Solicitar cuenta</button></div>'}
+          <div class="acc-demo-box">
+            <button type="button" class="acc-btn ghost acc-btn-demo" data-acc="demo">${ic('eye', 1.8)} Ver demostración (Modo Consulta)</button>
+            <small class="acc-muted">Accede de inmediato sin cuenta para explorar el prototipo y las novedades.</small>
+          </div>
         </form>` : tab === 'registro' ? `
         <form class="acc-form" id="fAccRegistro">
           <label>Nombre completo<input name="nombre" autocomplete="name" required></label>
@@ -123,6 +129,7 @@ function pintar(): void {
 
 async function onClick(ev: Event): Promise<void> {
   const b = (ev.target as HTMLElement).closest<HTMLElement>('[data-acc]'); if (!b) return;
+  if (b.dataset.acc === 'demo') { entrarComoInvitado(); alEntrar(); return; }
   if (b.dataset.acc === 'tab') { tab = b.dataset.v as Tab; msg = ''; if (tab === 'qr') void nuevoQR(); else { detenerQR(); pintar(); } }
   if (b.dataset.acc === 'nuevoQR') void nuevoQR();
   if (b.dataset.acc === 'ojo') { const inp = b.parentElement?.querySelector('input'); if (inp) inp.type = inp.type === 'password' ? 'text' : 'password'; }

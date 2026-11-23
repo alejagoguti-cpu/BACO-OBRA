@@ -43,15 +43,26 @@ async function cargarNombres(ids: string[]): Promise<void> {
 }
 
 export async function iniciarNovedades(): Promise<void> {
-  if (import.meta.env.DEV && perfil?.id === 'dev' && !lista.length) { // solo pruebas locales (?demo)
+  const cargarDemo = () => {
     const h = (dh: number) => new Date(Date.now() - dh * 36e5).toISOString();
-    const N = (i: number, tipo: TipoNov, estado: EstadoNov, titulo: string, hab: string | null, esp: string, dh: number): Nov => ({ id: 'demo' + i, codigo: 'N-000' + i, hotel: 'fontana', edificio: 'Torre Suites', piso: '2', habitacion: hab, element_id: null, pos: null, titulo, descripcion: '', tipo, especialidad: esp, prioridad: 'media', estado, responsable: null, fecha_prevista: null, adjuntos: [], created_by: 'dev', created_at: h(dh), updated_by: null, updated_at: h(dh) });
-    lista = [N(1, 'retraso', 'pendiente', 'Llegada de enchape del baño retrasada', '216', 'arq', 2), N(2, 'imprevisto', 'en_proceso', 'Tubería sanitaria choca con viga', '218', 'hid', 5), N(3, 'avance', 'resuelta', 'Cableado de tomas terminado', '214', 'ele', 28), N(4, 'nueva', 'pendiente', 'Revisar nivel de piso en corredor', null, 'arq', 52), N(5, 'incidencia', 'cerrada', 'Vidrio de ducha con despique', '219', 'arq', 80)];
-    cargada = true; avisar(); return;
+    const N = (i: number, tipo: TipoNov, estado: EstadoNov, titulo: string, hab: string | null, esp: string, dh: number): Nov => ({ id: 'demo' + i, codigo: 'N-000' + i, hotel: 'fontana', edificio: 'Torre Suites', piso: '2', habitacion: hab, element_id: null, pos: null, titulo, descripcion: '', tipo, especialidad: esp, prioridad: 'media', estado, responsable: null, fecha_prevista: null, adjuntos: [], created_by: 'demo', created_at: h(dh), updated_by: null, updated_at: h(dh) });
+    lista = [
+      N(1, 'retraso', 'pendiente', 'Llegada de enchape del baño retrasada', '216', 'arq', 2),
+      N(2, 'imprevisto', 'en_proceso', 'Tubería sanitaria choca con viga', '218', 'hid', 5),
+      N(3, 'avance', 'resuelta', 'Cableado de tomas terminado', '214', 'ele', 28),
+      N(4, 'nueva', 'pendiente', 'Revisar nivel de piso en corredor', null, 'arq', 52),
+      N(5, 'incidencia', 'cerrada', 'Vidrio de ducha con despique', '219', 'arq', 80)
+    ];
+    cargada = true; avisar();
+  };
+  if ((!sb || perfil?.id === 'invitado' || perfil?.id === 'demo' || (import.meta.env.DEV && perfil?.id === 'dev')) && !lista.length) {
+    cargarDemo();
+    if (!sb) return;
   }
   if (!sb || !perfil || canal) return;
   const { data, error } = await sb.from('novedades').select('*').order('created_at', { ascending: false });
-  if (!error) lista = (data ?? []) as Nov[];
+  if (!error && data?.length) lista = data as Nov[];
+  else if (!lista.length) cargarDemo();
   await cargarNombres(lista.flatMap((n) => [n.created_by, n.updated_by ?? '']));
   cargada = true; avisar();
   canal = sb.channel('novedades-db')
@@ -68,6 +79,18 @@ export async function detenerNovedades(): Promise<void> { if (canal && sb) await
 
 export type NuevaNov = Pick<Nov, 'titulo' | 'descripcion' | 'tipo' | 'especialidad' | 'prioridad' | 'estado' | 'responsable' | 'fecha_prevista' | 'habitacion' | 'element_id' | 'pos'>;
 export async function crearNovedad(d: NuevaNov, archivos: File[] = []): Promise<{ nov?: Nov; error?: string }> {
+  if (!sb || perfil?.id === 'invitado' || perfil?.id === 'demo' || perfil?.id === 'dev') {
+    const id = 'local-' + Date.now();
+    const codigo = 'N-00' + (lista.length + 1);
+    const ahora = new Date().toISOString();
+    const nov: Nov = {
+      id, codigo, hotel: 'la-fontana', edificio: 'torre-suites', piso: 'PISO 2',
+      ...d, adjuntos: [], created_by: perfil?.id || 'demo', created_at: ahora, updated_by: null, updated_at: ahora
+    };
+    lista = [nov, ...lista];
+    avisar();
+    return { nov };
+  }
   if (!sb || !perfil) return { error: 'Inicia sesión para registrar novedades.' };
   const { data, error } = await sb.from('novedades').insert({ ...d, hotel: 'la-fontana', edificio: 'torre-suites', piso: 'PISO 2' }).select().single();
   if (error) return { error: error.message };
@@ -77,6 +100,11 @@ export async function crearNovedad(d: NuevaNov, archivos: File[] = []): Promise<
   return { nov };
 }
 export async function actualizarNov(id: string, cambios: Partial<NuevaNov>): Promise<string | null> {
+  if (!sb || perfil?.id === 'invitado' || perfil?.id === 'demo' || perfil?.id === 'dev') {
+    lista = lista.map((x) => (x.id === id ? { ...x, ...cambios, updated_at: new Date().toISOString() } : x));
+    avisar();
+    return null;
+  }
   if (!sb) return 'Sin sesión';
   const { data, error } = await sb.from('novedades').update(cambios).eq('id', id).select().single();
   if (error) return /row-level/i.test(error.message) ? 'Tu rol no permite editar esta novedad (solo quien la registró o gestión).' : error.message;
@@ -84,6 +112,9 @@ export async function actualizarNov(id: string, cambios: Partial<NuevaNov>): Pro
   return null;
 }
 export async function comentarNov(id: string, txt: string): Promise<string | null> {
+  if (!sb || perfil?.id === 'invitado' || perfil?.id === 'demo' || perfil?.id === 'dev') {
+    return null;
+  }
   if (!sb || !perfil) return 'Sin sesión';
   const { error } = await sb.from('novedad_historial').insert({ novedad_id: id, user_id: perfil.id, tipo: 'comentario', comentario: txt });
   return error ? error.message : null;

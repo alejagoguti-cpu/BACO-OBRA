@@ -212,7 +212,6 @@
 .nv-day b{font-size:11px;letter-spacing:.06em;color:var(--tw-muted)}
 .nv-day span{font-size:10.5px;font-weight:600;border-left:3px solid var(--c);padding-left:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .nv-day small,.nv-day em{font-size:10.5px;color:var(--tw-muted);font-style:normal}
-@media (max-width:720px){.nv-side{bottom:auto;max-height:42%;top:calc(var(--top-h,72px) + 50px)}.nv-tl{display:none}.nv-det,.nv-form-p{top:auto;bottom:76px;max-height:60%}}
 
 /* personas sobre la planta */
 #twin .nv-gente{position:absolute;inset:0;z-index:4;pointer-events:none;overflow:hidden}
@@ -325,7 +324,6 @@
 .nv-lh b{font:800 13px var(--f,sans-serif);color:#fff;background:#0E3064;border-radius:999px;min-width:24px;height:24px;display:grid;place-items:center;padding:0 7px}
 .nv-side{overflow:auto;bottom:auto;max-height:calc(100% - var(--top-h,72px) - 170px)}
 .nv-equipo .nv-caras{max-height:240px;overflow:auto}
-@media (max-width:720px){.nv-listap{top:auto;bottom:76px;max-height:40%;left:12px;right:12px;width:auto}}
 #twin .tw-labels{z-index:3}
 #twin .tw-card{z-index:6}
 
@@ -388,3 +386,351 @@
 .nv-day{overflow:visible;min-height:56px}
 .nv-listap,.nv-det,.nv-form-p{bottom:152px}
 .nv-side{max-height:calc(100% - var(--top-h,72px) - 166px)}
+
+/* ================= NOVEDADES · RESPONSIVE MOBILE (<=768px) ================= */
+@media (max-width: 768px) {
+  /* Barra de navegación superior móvil */
+  .nv-mob-nav {
+    position: absolute;
+    top: calc(var(--top-h, 68px) + 6px);
+    left: 10px;
+    right: 10px;
+    z-index: 15;
+    display: flex;
+    gap: 4px;
+    padding: 4px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.94);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid var(--tw-line);
+    box-shadow: 0 8px 24px -10px rgba(14, 48, 100, 0.22);
+  }
+  .nv-mob-tab {
+    all: unset;
+    box-sizing: border-box;
+    flex: 1;
+    min-height: 42px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 6px 4px;
+    border-radius: 10px;
+    font: 700 12px var(--f, sans-serif);
+    color: var(--tw-muted);
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: all .15s ease;
+    text-align: center;
+  }
+  .nv-mob-tab .ic { width: 16px; height: 16px; flex: none; }
+  .nv-mob-tab.on {
+    background: #0E3064;
+    color: #fff;
+    box-shadow: 0 2px 8px rgba(14, 48, 100, 0.32);
+  }
+  .nv-mob-badge {
+    font-size: 10.5px;
+    font-weight: 800;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: rgba(14, 48, 100, 0.1);
+    color: #0E3064;
+  }
+  .nv-mob-tab.on .nv-mob-badge {
+    background: rgba(255, 255, 255, 0.25);
+    color: #fff;
+  }
+  .nv-mob-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #D98A1C;
+    display: inline-block;
+  }
+
+  /* Planta 3D en móvil: chip superior */
+  .nv-mob-planta-top {
+    position: absolute;
+    top: calc(var(--top-h, 68px) + 62px);
+    left: 12px;
+    right: 12px;
+    z-index: 12;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    pointer-events: none;
+  }
+  .nv-mob-tag {
+    pointer-events: auto;
+    background: rgba(255, 255, 255, 0.94);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid var(--tw-line);
+    padding: 7px 13px;
+    border-radius: 999px;
+    font: 700 12px var(--f, sans-serif);
+    color: #0E3064;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    box-shadow: 0 4px 14px -6px rgba(0, 0, 0, 0.16);
+  }
+  .nv-mob-tag .ic { width: 14px; height: 14px; color: #B79E66; }
+  .nv-mob-tag-btn {
+    pointer-events: auto;
+    border: 1px solid var(--tw-line);
+    background: #fff;
+    border-radius: 999px;
+    padding: 7px 12px;
+    font: 700 11.5px var(--f, sans-serif);
+    color: #0E3064;
+    cursor: pointer;
+    box-shadow: 0 4px 12px -6px rgba(0, 0, 0, 0.15);
+  }
+  .nv-mob-planta-top .tw-ico {
+    pointer-events: auto;
+    background: #fff;
+    box-shadow: 0 4px 12px -6px rgba(0, 0, 0, 0.15);
+  }
+
+  /* Planta 3D en móvil: barra inferior */
+  .nv-mob-planta-bar {
+    position: absolute;
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    left: 12px;
+    right: 12px;
+    z-index: 12;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    pointer-events: none;
+  }
+  .nv-mob-pill-btn {
+    pointer-events: auto;
+    flex: 1;
+    border: 1px solid var(--tw-line);
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-radius: 14px;
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font: 600 12.5px var(--f, sans-serif);
+    color: #0E3064;
+    box-shadow: 0 12px 30px -10px rgba(14, 48, 100, 0.28);
+    cursor: pointer;
+    min-height: 48px;
+  }
+  .nv-mob-pill-btn b { font-weight: 800; font-size: 14px; }
+  .nv-mob-pill-btn small { color: var(--tw-muted); font-size: 11px; margin-left: 2px; }
+  .nv-mob-pill-btn i .ic { width: 14px; height: 14px; }
+  .nv-mob-fab {
+    pointer-events: auto;
+    flex: none;
+    border-radius: 14px;
+    padding: 12px 18px;
+    font: 700 13px var(--f, sans-serif);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    box-shadow: 0 12px 30px -10px rgba(14, 48, 100, 0.4);
+    min-height: 48px;
+  }
+
+  /* Tarjeta de previsualización al tocar un pin en el mapa */
+  .nv-mob-card {
+    position: absolute;
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    left: 10px;
+    right: 10px;
+    z-index: 14;
+    background: #fff;
+    border-radius: 18px;
+    border: 1px solid var(--tw-line);
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    box-shadow: 0 18px 45px -12px rgba(14, 48, 100, 0.4);
+    animation: twIn .25s ease;
+  }
+  .nv-mob-card:before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 14px;
+    bottom: 14px;
+    width: 4px;
+    border-radius: 0 4px 4px 0;
+    background: var(--c);
+  }
+  .nv-mob-card-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .nv-mob-card-tit {
+    font: 700 14px var(--f, sans-serif);
+    color: var(--tw-ink);
+    line-height: 1.35;
+    margin: 2px 0;
+  }
+  .nv-mob-card-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 4px;
+  }
+  .nv-mob-card-actions .tw-btn {
+    min-height: 44px;
+  }
+  .nv-mob-card-actions .tw-btn.pri {
+    flex: 1;
+    justify-content: center;
+  }
+
+  /* Contenedores en pantalla completa móvil */
+  .nv-listap-mob,
+  .nv-side-mob {
+    position: absolute !important;
+    top: calc(var(--top-h, 68px) + 58px) !important;
+    left: 8px !important;
+    right: 8px !important;
+    bottom: calc(10px + env(safe-area-inset-bottom, 0px)) !important;
+    width: auto !important;
+    max-height: none !important;
+    z-index: 13 !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+    border-radius: 18px !important;
+    padding: 16px 14px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 12px !important;
+    box-shadow: 0 16px 40px -10px rgba(14, 48, 100, 0.35) !important;
+  }
+  .nv-side-mob .nv-kpis,
+  .nv-listap-mob .nv-kpis {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .nv-mob-filter-apply {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid var(--tw-line);
+    position: sticky;
+    bottom: 0;
+    background: rgba(255, 255, 255, 0.98);
+    backdrop-filter: blur(12px);
+  }
+  .nv-mob-filter-apply .tw-btn {
+    min-height: 44px;
+    justify-content: center;
+    font-size: 12.5px;
+  }
+
+  /* Modal de detalle deslizable desde abajo */
+  .nv-det-mob {
+    position: absolute !important;
+    top: auto !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    width: 100% !important;
+    max-height: 85vh !important;
+    border-radius: 20px 20px 0 0 !important;
+    z-index: 25 !important;
+    box-shadow: 0 -12px 50px rgba(14, 48, 100, 0.45) !important;
+    padding: 20px 18px calc(24px + env(safe-area-inset-bottom, 0px)) !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 12px !important;
+    animation: twIn .25s ease !important;
+  }
+  .nv-det-bar-mob {
+    display: block;
+    margin: 4px 0 6px;
+  }
+  .nv-btn-ver3d {
+    width: 100%;
+    justify-content: center;
+    min-height: 46px;
+    font-size: 13.5px;
+    border-radius: 12px;
+    box-shadow: 0 8px 20px -6px rgba(14, 48, 100, 0.35);
+  }
+
+  /* Modal de formulario de registro móvil */
+  .nv-form-p {
+    position: absolute !important;
+    top: auto !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    width: 100% !important;
+    max-height: 85vh !important;
+    border-radius: 20px 20px 0 0 !important;
+    z-index: 25 !important;
+    box-shadow: 0 -12px 50px rgba(14, 48, 100, 0.45) !important;
+    padding: 20px 18px calc(24px + env(safe-area-inset-bottom, 0px)) !important;
+    overflow-y: auto !important;
+  }
+  .nv-form-p input,
+  .nv-form-p select,
+  .nv-form-p textarea,
+  .nv-form-p button {
+    min-height: 44px;
+    font-size: 14px;
+  }
+
+  /* Mensaje de tocar punto en planta */
+  .nv-pick.nv-pick-mob {
+    position: absolute;
+    top: calc(var(--top-h, 68px) + 58px);
+    left: 10px;
+    right: 10px;
+    transform: none;
+    width: auto;
+    z-index: 16;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    padding: 14px 16px;
+    border-radius: 16px;
+  }
+  .nv-pick-info {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .nv-pick-actions {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .nv-pick-actions select {
+    flex: 1;
+    min-height: 44px;
+    border-radius: 10px;
+    background: #fff;
+    color: #0E3064;
+    font-weight: 700;
+    padding: 0 10px;
+  }
+  .nv-pick-actions button {
+    min-height: 44px;
+  }
+
+  /* Ocultar timeline en móvil */
+  .nv-tl { display: none !important; }
+}

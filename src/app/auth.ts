@@ -34,6 +34,12 @@ const dispositivo = () => {
 async function cargarPerfil(): Promise<Perfil | null> {
   // SOLO servidor de desarrollo (vite dev): ?demo permite revisar pantallas sin cuenta. No existe en el build publicado.
   if (import.meta.env.DEV && new URLSearchParams(location.search).has('demo')) { perfil = { id: 'dev', email: 'dev@local', nombre: 'Revisión local', rol: 'admin', empresa: '', metodo: 'password' }; return perfil; }
+  try {
+    if (localStorage.getItem('baco-twin-demo') === '1') {
+      perfil = { id: 'invitado', email: 'invitado@estelar.com', nombre: 'Demostración (Consulta)', rol: 'consulta', empresa: 'Hoteles Estelar', metodo: 'password' };
+      return perfil;
+    }
+  } catch { /* */ }
   if (!sb) return null;
   const { data: { session } } = await sb.auth.getSession();
   if (!session) { perfil = null; return null; }
@@ -94,7 +100,16 @@ export async function nuevaClave(clave: string): Promise<string | null> {
   const { error } = await sb.auth.updateUser({ password: clave });
   return error ? errorEs(error.message) : null;
 }
-export async function salir(): Promise<void> { perfil = null; await sb?.auth.signOut(); }
+export function entrarComoInvitado(): Perfil {
+  perfil = { id: 'invitado', email: 'invitado@estelar.com', nombre: 'Demostración (Consulta)', rol: 'consulta', empresa: 'Hoteles Estelar', metodo: 'password' };
+  try { localStorage.setItem('baco-twin-demo', '1'); } catch { /* */ }
+  return perfil;
+}
+export async function salir(): Promise<void> {
+  perfil = null;
+  try { localStorage.removeItem('baco-twin-demo'); } catch { /* */ }
+  await sb?.auth.signOut();
+}
 export function alCambiarSesion(cb: (evento: string) => void): void { sb?.auth.onAuthStateChange((ev) => cb(ev)); }
 
 /* ---------------- QR ---------------- */
