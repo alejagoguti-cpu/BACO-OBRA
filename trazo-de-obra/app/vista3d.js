@@ -42,7 +42,8 @@ function Vista(cv,opt){
     const l=[];if(M.base)for(const i in M.els)l.push(i);V.update(M.base?l:M.ids(),true);V.fit()};
   /* esconde o muestra una pieza dentro de la malla unida */
   function hide(id,on){const q=where.get(id);if(!q||hid.has(id)===on)return;const g=groups[q[0]],ix=g.me.geometry.index,[,a,n,b,m]=q;if(on)ix.array.fill(0,a,a+n);else ix.array.set(g.X.subarray(a,a+n),a);ix.needsUpdate=true;if(g.ln&&m){const e=g.ln.geometry.index;if(on)e.array.fill(0,b,b+m);else e.array.set(g.E.subarray(b,b+m),b);e.needsUpdate=true}on?hid.add(id):hid.delete(id)}
-  V.update=(ids,quiet)=>{for(const id of ids){const n=M.isNet(id),b=M.base&&M.base.by.get(id)||n,ch=id in M.els;if(n)tuck(id,ch);else if(b)hide(id,ch);const old=fresh.get(id);if(old){NEW.remove(old);clear(old);fresh.delete(id)}
+  V.has=m=>M===m;
+  V.update=(ids,quiet)=>{if(!M)return;for(const id of ids){const n=M.isNet(id),b=M.base&&M.base.by.get(id)||n,ch=id in M.els;if(n)tuck(id,ch);else if(b)hide(id,ch);const old=fresh.get(id);if(old){NEW.remove(old);clear(old);fresh.delete(id)}
       if(b&&!ch)continue;const it0=M.item(id),rn=it0&&it0.c==='tubo'&&runs(id);if(rn){const g=new T.Group(),im=rods(rn,tubeOwn(it0.r));im.userData={id,c:'tubo'};g.add(im);g.userData={id,c:'tubo',r:it0.r};g.visible=seen(g.userData);fresh.set(id,g);NEW.add(g);continue}
       const ps=M.parts(id);if(!ps.length)continue;const g=new T.Group();
       for(const p of ps){if(!p.t.length)continue;const P=new Float32Array(p.v.length);for(let i=0;i<P.length;i++)P[i]=p.v[i]/1000;const at=new T.BufferAttribute(P,3),geo=new T.BufferGeometry();geo.setAttribute('position',at);geo.setIndex(new T.BufferAttribute(new Uint32Array(p.t),1));const me=new T.Mesh(geo,mat(p.c,p.col,p.op));me.castShadow=!p.op&&!gh;me.receiveShadow=!p.op;me.userData={id,c:p.c};g.add(me);

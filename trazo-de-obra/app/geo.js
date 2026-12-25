@@ -213,5 +213,7 @@ G.STOREY=2720;G.alts=(l,know)=>{const o={},k=know||{},L=[...new Set(l)].sort((a,
   o[L[i0]]=L[i0]>=90||L[i0]<2?L[i0]<0?L[i0]*S:0:(L[i0]-1)*S;for(let i=i0+1;i<L.length;i++){const n=L[i],p=L[i-1];o[n]=o[p]+d(n,p,n>=90?1:n-(p<1?n===1?0:1:p))}for(let i=i0-1;i>=0;i--){const n=L[i],p=L[i+1];o[n]=o[p]-d(p,n,(p>0?0:p)-n)}for(const n in o)o[n]=Math.round(o[n]);return o};
 /* alto de los muros de cada piso dibujado: llegan hasta el piso de arriba, si es el que sigue */
 G.WALL=2600;G.tall=alt=>{const L=Object.keys(alt).map(Number).sort((a,b)=>a-b),o={};L.forEach((n,i)=>{const u=L.slice(i+1).find(m=>m!==1.5),t=u===undefined||n>=98?9:u>=98?1:u>0&&n<0?-n:u-(n<1&&n>0?u===1?0:1:n);o[n]=t<=1.1?Math.max(2200,Math.min(6000,Math.round(alt[u]-alt[n]-120))):G.WALL});return o};
+/* un nombre sin su marca de versión: HLF_v3, HLF rev B, HLF (2), HLF 2026-12-20 son el mismo HLF */
+G.ver=s=>{const z=String(s||'').trim().toLowerCase();let k=z,o;do{o=k;k=k.replace(/[\s._-]*(\(\d+\)|v(er(si[oó]n)?)?[\s._-]*\d+|rev[\s._-]*[a-z0-9]{0,2}|\d{4}[-_.]?\d{2}[-_.]?\d{2}|final|nuev[oa]|copia|actualizad[oa])$/,'')}while(k!==o&&k);return k||z};
 root.Geo=G;if(typeof module!=='undefined')module.exports=G;
 })(typeof self!=='undefined'?self:globalThis);

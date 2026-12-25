@@ -88,6 +88,7 @@ function gapPlan(w,f,d){
   if(d.k==='ventana'){fill.push(box(s0,s1,-h,h));line.push([...A(s0,-12),...A(s1,-12)],[...A(s0,12),...A(s1,12)]);if(d.v!=='fija')line.push([...A(d.s,-12),...A(d.s,12)]);return{fill,line}}
   const j=Math.min(40,d.l*.06),D=d.f&2?1:-1,c=D*h;
   if(d.v==='vano'){line.push([...A(s0,-h),...A(s1,-h)],[...A(s0,h),...A(s1,h)]);return{fill,line,dash:1}}
+  if(d.v==='garaje'){/* hoja cerrada y, punteado, dónde queda al subir */fill.push(box(s0,s1,-22,22));const u=c+D*Math.min(d.h,2400);line.push([...A(s0,c),...A(s0,u),...A(s1,u),...A(s1,c)]);return{fill,line,dash:1}}
   if(d.v==='corrediza'){const q=d.f&1?-1:1,x=q>0?s0:s1,a=x+q*d.l*.45,b=a+q*d.l;fill.push(box(Math.min(a,b),Math.max(a,b),c+D*12,c+D*47));line.push([...A(s0,c),...A(s1,c)]);return{fill,line}}
   fill.push(box(s0,s0+j,-h,h),box(s1-j,s1,-h,h));
   const leaf=(hs,q,r)=>{/* q: hacia dónde se cierra */const C=A(hs,c),E=A(hs+q*r,c),T=A(hs,c+D*r),g=(E[0]-C[0])*(T[1]-C[1])-(E[1]-C[1])*(T[0]-C[0]);fill.push([C,T,A(hs+q*38,c+D*r),A(hs+q*38,c)].flat());line.push(arc(C,E,g>0?PI/2:-PI/2))};
@@ -99,6 +100,7 @@ function gapParts(w,f,d){
   if(d.k==='ventana'){const k=45,c=30,b=[[s0,s1,y0,y0+k,-c,c],[s0,s1,y1-k,y1,-c,c],[s0,s0+k,y0+k,y1-k,-c,c],[s1-k,s1,y0+k,y1-k,-c,c]];if(d.v!=='fija')b.push([d.s-20,d.s+20,y0+k,y1-k,-c,c]);o.push({...boxes(w,f,b),col:'#30343d',c:'ventana'},{...boxes(w,f,[[s0+k,s1-k,y0+k,y1-k,-5,5]]),e:[],col:'#a9c9ff',op:.38,c:'ventana'});return o}
   if(d.v==='vano')return o;const D=d.f&2?1:-1,k=40;
   o.push({...boxes(w,f,[[s0,s0+k,y0,y1,-h-8,h+8],[s1-k,s1,y0,y1,-h-8,h+8],[s0+k,s1-k,y1-k,y1,-h-8,h+8]]),col:'#8d6a4c',c:'puerta'});
+  if(d.v==='garaje'){const n=Math.max(2,Math.round((d.h-k)/500)),a=(d.h-k)/n,g=[];for(let i=0;i<n;i++)g.push([s0+k,s1-k,y0+a*i+(i?9:0),y0+a*(i+1),-22,22]);o.push({...boxes(w,f,g),col:'#dfe2e8',c:'puerta'});return o}
   const c=D*(d.v==='corrediza'?h+30:h-26),q=d.f&1?-1:1;let L;if(d.v==='doble')L=[[s0+k,d.s-2,y0,y1-k,c-20,c+20],[d.s+2,s1-k,y0,y1-k,c-20,c+20]];else if(d.v==='corrediza'){const a=q>0?s0-20:s0-d.l*.1;L=[[a,a+d.l*1.05,y0+10,y1+20,c-18,c+18]]}else L=[[s0+k,s1-k,y0,y1-k,c-20,c+20]];
   o.push({...boxes(w,f,L),col:'#c39a70',c:'puerta'});
   const hx=d.v==='doble'?[d.s-70,d.s+40]:d.f&1?[s0+k+45]:[s1-k-75],hb=[];for(const x of hx)for(const g of[-1,1])hb.push([x,x+30,y0+960,y0+1100,c+g*20,c+g*62]);o.push({...boxes(w,f,hb),e:[],col:'#23262e',c:'puerta'});
@@ -112,12 +114,12 @@ function Modelo(base,els,lib){
   const BO=base&&base.own||null,M={base,els:BO?Object.assign(Object.create(BO),els):els||{},lib};M.given=id=>!!BO&&id in BO;M.mine=id=>Object.prototype.hasOwnProperty.call(M.els,id)?M.els[id]:undefined;let J=new Map(),HO=new Map(),PW=[],ALL=null,shp=new Map(),rm=null;
   const raw=id=>M.els[id],bz=id=>base&&base.by.get(id);
   const Rd=root.Redes,nets=base&&base.nets,net=id=>!!(nets&&nets.by.has(id));M.isNet=net;
-  M.item=id=>{const b=bz(id),o=raw(id);if(o===null||o&&o.x)return null;if(!o&&!b&&net(id)){const t=Rd.tube(nets,id);return{...t,id,k:'red',c:'tubo'}}if(!o)return b?{id,b,c:b.c,k:'pieza'}:null;if(o.k)return{...o,id,...(o.k==='medida'?{}:{b}),c:CLASS[o.k]||o.k,...(o.k==='mueble'&&lib&&lib.by.get(o.i)?{c:lib.by.get(o.i).c}:{})};return b?{id,b,c:b.c,k:'pieza',m:o.m}:null};
+  M.item=id=>{const b=bz(id),o=raw(id);if(o===null||o&&o.x)return null;if(!o&&!b&&net(id)){const t=Rd.tube(nets,id);return{...t,id,k:'red',c:'tubo'}}if(!o)return b?{id,b,c:b.c,k:'pieza'}:null;/* puerta o ventana cuyo muro ya no existe */if((o.k==='puerta'||o.k==='ventana')&&o.w&&!M.wall(o.w))return null;if(o.k)return{...o,id,...(o.k==='medida'?{}:{b}),c:CLASS[o.k]||o.k,...(o.k==='mueble'&&lib&&lib.by.get(o.i)?{c:lib.by.get(o.i).c}:{})};return b?{id,b,c:b.c,k:'pieza',m:o.m}:null};
   M.ids=()=>{const o=[];if(base)for(const e of base.els)if(M.item(e.i))o.push(e.i);for(const id in M.els)if(!bz(id)&&M.item(id))o.push(id);return o};
   M.own=()=>{const o=[];for(const id in M.els)if(!bz(id)&&M.item(id))o.push(id);return o};
   /* muro con sus parámetros, venga de donde venga */
   M.wall=id=>{const o=raw(id),b=bz(id);if(o===null||o&&o.x)return null;if(o&&o.k==='muro')return{y:0,o:[],...o,id,base:!!b,own:1};if(b&&b.w&&!(o&&o.m))return{...b.w,id,base:true};return null};
-  M.conv=id=>{const w=M.wall(id);if(!w)return null;const b=bz(id);return{k:'muro',a:w.a,b:w.b,e:w.e,h:w.h,y:w.y||0,o:w.o||[],...(w.m?{m:w.m}:b&&base.color(b)?{m:base.color(b)}:{}),...(w.n?{n:w.n}:{})}};
+  M.conv=id=>{const w=M.wall(id);if(!w)return null;const b=bz(id);return{k:'muro',a:w.a,b:w.b,e:w.e,h:w.h,y:w.y||0,o:w.o||[],...(w.m?{m:w.m}:b&&base.color(b)?{m:base.color(b)}:{}),...(w.n?{n:w.n}:{}),...(w.gl?{gl:1}:{})}};
   const refresh=()=>{ALL=[];PW=[];HO=new Map();
     if(base)for(const e of base.els)if(e.c==='muro'){const w=M.wall(e.i);if(w){ALL.push(w);if(w.own)PW.push(w)}}
     for(const id in M.els){const o=M.els[id];if(!o)continue;if(o.k==='muro'&&!bz(id)){const w=M.wall(id);ALL.push(w);PW.push(w)}else if((o.k==='puerta'||o.k==='ventana')&&o.w){let l=HO.get(o.w);if(!l)HO.set(o.w,l=[]);l.push(id)}}
@@ -241,6 +243,6 @@ function center(f){let a=[1/0,1/0,-1/0,-1/0];for(let i=0;i<f.length;i+=2){a[0]=M
 /* un piso que viene de un dibujo se estira para que sus muros lleguen hasta el piso de arriba */
 function common(l){const c={};let w=0,n=0;for(const i in l||{}){const o=l[i];if(!o||o.k!=='muro'||o.h<2000)continue;const q=c[o.h]=(c[o.h]||0)+1;if(q>n){n=q;w=o.h}}return w}
 const HS=new WeakMap;
-function tall(B,h){if(!B||!B.flat||!h)return B;let m=HS.get(B);if(!m)HS.set(B,m={w:common(B.own)});if(!m.w||m.w===h)return B;if(!m[h]){const own={};for(const i in B.own){const o=B.own[i];own[i]=o.h===m.w?{...o,h}:o}m[h]=Object.assign(Object.create(B),{own,h:Math.max(h,B.h)})}return m[h]}
+function tall(B,h){if(!B||!B.flat||!h)return B;let m=HS.get(B);if(!m)HS.set(B,m={w:common(B.own)});if(!m.w||m.w===h)return B;if(!m[h]){const own={};for(const i in B.own){const o=B.own[i];/* lo que llegaba al techo sigue llegando */own[i]=(o.y||0)+o.h===m.w?{...o,h:h-(o.y||0)}:o}m[h]=Object.assign(Object.create(B),{own,h:Math.max(h,B.h)})}return m[h]}
 root.Plano={Base,union,common,tall,Modelo,fr,at,loc,meet,center,CUT};if(typeof module!=='undefined')module.exports=root.Plano;
 })(typeof self!=='undefined'?self:globalThis);

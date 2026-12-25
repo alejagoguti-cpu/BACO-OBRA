@@ -22,7 +22,7 @@ const sum=l=>l.reduce((a,b)=>a+b,0);
 /* ---------- Datos ---------- */
 const bases=new Map(),mem={};let libP=null;
 async function json(u){const r=await fetch(u);if(!r.ok)throw Error('No se pudo abrir el archivo del plano.');return r.json()}
-const refs=d=>[d.base,...(d.mep||[])].filter(Boolean);
+const refs=d=>[d.base,...(d.mep||[])].filter(Boolean),sheetKey=d=>refs(d).join()+'|'+(d.wh||'');
 /* un piso puede juntar varios archivos: arquitectura y redes */
 function getAll(d){if(d.wh)return getAll({...d,wh:0}).then(B=>P.tall(B,d.wh));const l=refs(d),k=l.join('+');if(l.length<2)return getBase(l[0]);let p=bases.get(k);if(!p){p=Promise.all(l.map(getBase)).then(P.union);bases.set(k,p);p.catch(()=>bases.delete(k))}return p}
 function getBase(ref){if(!ref)return Promise.resolve(null);let p=bases.get(ref);if(!p){p=json(ref.startsWith('a:')?mem[ref]||'/_blob/'+encodeURIComponent(ref.slice(2)):'data/'+ref+'.json').then(P.Base);bases.set(ref,p);p.catch(()=>bases.delete(ref))}return p}
@@ -114,7 +114,7 @@ const NEXT=new Map(),after=(id,f)=>NEXT.set(id,f);
 async function open(id,esp){const big=esp==='3d';if(big)esp='';
   const d=info(id);if(!d||d.k==='lam'){location.hash='planos';return}
   shell().hidden=false;document.documentElement.style.overflow='hidden';if(E)close();
-  $('ed').classList.remove('big');wait('Abriendo '+d.name+'…');const my=E={id,pid:PID,name:d.name,ref:d.base||null,esp:Rd.EK[esp]?esp:'arq',undo:[],redo:[],sel:[],room:null,tool:T0,lay:{},v:{x:-3000,y:-3000,k:.1,w:1,h:1},pend:{},pane:null};
+  $('ed').classList.remove('big');wait('Abriendo '+d.name+'…');const my=E={id,pid:PID,name:d.name,ref:d.base||null,rk:sheetKey(d),esp:Rd.EK[esp]?esp:'arq',undo:[],redo:[],sel:[],room:null,tool:T0,lay:{},v:{x:-3000,y:-3000,k:.1,w:1,h:1},pend:{},pane:null};
   head();bar();chips();
   try{const[b,l]=await Promise.all([getAll(d),getLib()]);if(E!==my)return;const els=parse(d.els);my.M=P.Modelo(b,els,l);/* un muro nuevo nace tan alto como los demás */mem2.h=P.common(Object.fromEntries(my.M.walls().map(w=>[w.id,{k:'muro',h:w.h}])))||2500;
     if(b){if(Object.keys(els).length){my.A0={};for(const r of P.Modelo(b,{},l).rooms())if(r.num)my.A0[r.num]=r.a}else{my.A0={};for(const r of my.M.rooms())if(r.num)my.A0[r.num]=r.a}}
@@ -155,10 +155,10 @@ function tiny(M,by,k,w,h){const c=document.createElement('canvas');c.width=w=w||
   paint(x,{x:(b[0]+b[2])/2-w/2/q,y:(b[1]+b[3])/2-h/2/q,k:q,w,h},{M,by,rooms:M.base&&!M.base.flat?[]:M.rooms(),lay,print:1,z:.55,esp:e.k});return c}
 const thumbOf=(M,by,k)=>{try{const c=tiny(M,by||shapes(M),k);for(const q of[.72,.5]){const u=c.toDataURL('image/webp',q);if(u.length<30000)return u}return null}catch(x){return null}},thumb=e=>thumbOf(e.M,e.by);
 /* cambios que llegan de otra pantalla */
-function sync(){if(!E||!E.M||busy||Object.keys(E.pend).length||g)return;const d=docs()[E.id];if(!d||!d.els)return;const p={};for(const i of new Set([...Object.keys(d.els),...Object.keys(E.M.els)])){const a=d.els[i]==null?undefined:d.els[i],m=E.M.mine(i),b=m==null?undefined:JSON.stringify(m);if(a!==b)p[i]=a===undefined?undefined:JSON.parse(a)}if(Object.keys(p).length)commit(p,true)}
+function sync(){if(!E||!E.M||busy||Object.keys(E.pend).length||g)return;const d=docs()[E.id];if(!d||!d.els)return;/* subieron una versión nueva de este piso desde otra pantalla */if(sheetKey(d)!==E.rk){toast('Este piso se actualizó.');open(E.id,E.esp==='arq'?'':E.esp);return}const p={};for(const i of new Set([...Object.keys(d.els),...Object.keys(E.M.els)])){const a=d.els[i]==null?undefined:d.els[i],m=E.M.mine(i),b=m==null?undefined:JSON.stringify(m);if(a!==b)p[i]=a===undefined?undefined:JSON.parse(a)}if(Object.keys(p).length)commit(p,true)}
 
 /* cambios */
-function commit(p,quiet){const ch=E.M.apply(p);E.by=shapes(E.M);E.snap=E.jn=null;if(V3&&V3.ok)V3.update(ch);E.sel=E.sel.filter(i=>E.M.item(i));if(Object.keys(p).some(i=>i[0]==='~'||NK(p[i])))chips();redraw();if(!quiet)queue(Object.keys(p))}
+function commit(p,quiet){const ch=E.M.apply(p);E.by=shapes(E.M);E.snap=E.jn=null;/* si el 3D todavía no carga este piso, lo leerá completo al cargar */if(V3&&V3.ok&&V3.has(E.M))V3.update(ch);E.sel=E.sel.filter(i=>E.M.item(i));if(Object.keys(p).some(i=>i[0]==='~'||NK(p[i])))chips();redraw();if(!quiet)queue(Object.keys(p))}
 const NK=o=>o===null||o&&(o.k==='tubo'||o.k==='punto');
 function edit(p){const k=Object.keys(p);if(!k.length)return false;const rec={};for(const i of k)rec[i]=[E.M.mine(i),p[i]];E.undo.push(rec);if(E.undo.length>200)E.undo.shift();E.redo=[];commit(p);btns();panel();return true}
 function step(a,b,n){const r=E[a].pop();if(!r)return;E[b].push(r);const p={};for(const i in r)p[i]=r[i][n];cancel();commit(p);btns();select(E.sel)}
@@ -421,7 +421,7 @@ function onePane(id){const M=E.M,it=M.item(id),b=it.k==='medida'?null:it.b;let t
   if(b){const nm=naming(b);sub=[nm?t:'',b.k&&b.k!==nm&&b.k!==t&&b.k.toLowerCase()!==t.toLowerCase()+'s'?b.k:'',/^\d+$/.test(id)?'ID de Revit '+id:''].filter(Boolean).join('. ');t=nm||t}
   if(it.k==='mueble'){const l=M.lib.by.get(it.i);t=l?l.n:t;const d=it.d||[l.d[0],l.d[2]];f=`<div class="g3">${F('mA','Ancho (m)',mt(d[0]))}${F('mF','Fondo (m)',mt(d[1]))}${F('mR','Giro (°)',angle(it.r||0))}</div>`;a=B('pR','Girar 90°')+B('pC','Duplicar')}
   else if(it.c==='muro'){const w=M.wall(id);if(w){const L=fr(w).l;f=`<div class="g3">${F('wL','Largo (m)',mt(L))}${F('wE','Grueso (m)',mt(w.e))}${F('wH','Alto (m)',mt(w.h))}</div>`}else sub+='. Este muro tiene una forma especial: se puede mover o borrar.'}
-  else if(it.k==='puerta'){f=`<div class="g2">${F('gL','Ancho (m)',mt(it.l))}${F('gH','Alto (m)',mt(it.h))}</div><label class="f">Tipo<select id="gV">${[['','Sencilla'],['doble','Doble'],['corrediza','Corrediza'],['vano','Solo el vano']].map(([v,n])=>`<option value="${v}" ${(it.v||'')===v?'selected':''}>${n}</option>`).join('')}</select></label>`;if(it.v!=='vano')a=(it.v==='doble'?'':B('gA','Cambiar bisagra'))+B('gB',it.v==='corrediza'?'Pasar al otro lado':'Abrir al otro lado')}
+  else if(it.k==='puerta'){f=`<div class="g2">${F('gL','Ancho (m)',mt(it.l))}${F('gH','Alto (m)',mt(it.h))}</div><label class="f">Tipo<select id="gV">${[['','Sencilla'],['doble','Doble'],['corrediza','Corrediza'],['garaje','De garaje'],['vano','Solo el vano']].map(([v,n])=>`<option value="${v}" ${(it.v||'')===v?'selected':''}>${n}</option>`).join('')}</select></label>`;if(it.v!=='vano')a=(it.v==='doble'||it.v==='garaje'?'':B('gA','Cambiar bisagra'))+B('gB',it.v==='corrediza'?'Pasar al otro lado':'Abrir al otro lado')}
   else if(it.k==='ventana'){f=`<div class="g3">${F('gL','Ancho (m)',mt(it.l))}${F('gH','Alto (m)',mt(it.h))}${F('gY','Desde el piso',mt(it.y||0))}</div><label class="f">Tipo<select id="gV">${[['','Corrediza'],['fija','Fija']].map(([v,n])=>`<option value="${v}" ${(it.v||'')===v?'selected':''}>${n}</option>`).join('')}</select></label>`}
   else if(it.k==='columna'){f=`<div class="g3">${F('cA','Ancho (m)',mt(it.d[0]))}${F('cF','Fondo (m)',mt(it.d[1]))}${F('cH','Alto (m)',mt(it.h))}</div>`;a=B('cR',it.v==='redonda'?'Hacerla cuadrada':'Hacerla redonda')+B('pR','Girar 45°')+B('pC','Duplicar')}
   else if(it.k==='texto'){f=`<label class="f">Texto<input id="tT" value="${esc(it.t)}" autocomplete="off"></label>`;a=B('tM','Más grande')+B('tN','Más pequeño')}
@@ -489,7 +489,7 @@ async function whole(){const b=$('v3a'),on=b.getAttribute('aria-pressed')!=='tru
 function storey(d){if(d.fl&&d.lv===undefined)return d;const n=G.storey(d.name);if(n===null||n===d.lv&&d.fl)return d;if(!d.fl&&(d.pl!==1||floors().some(f=>f.lv===undefined&&f.base||f.lv===n)))return d;return{...d,lv:n,fl:1}}
 async function heights(){const l=floors().filter(d=>d.lv!=null),a=G.alts(l.map(d=>d.lv),Object.fromEntries(l.map(d=>[d.lv,d.ne]))),w=G.tall(a);for(const d of l){const q=await rise(docs()[d.id],a[d.lv],w[d.lv]);if(q)await save(d.id,q)}}
 /* altura del piso y alto de sus muros, también de los que la persona movió. Devuelve el plano cambiado, o null si ya estaba bien */
-async function rise(d,y,wh){const B=d.base?await getAll({...d,wh:0}):null,w=B&&B.flat?P.common(B.own):0,o=d.wh||w;if(!w||o===wh)return d.y===y?null:{...d,y};const els={...d.els},q=parse(d.els);for(const i in q)if(q[i]&&(q[i].k==='muro'||q[i].k==='columna')&&q[i].h===o)els[i]=JSON.stringify({...q[i],h:wh});return{...d,y,wh,els}}
+async function rise(d,y,wh){const B=d.base?await getAll({...d,wh:0}):null,w=B&&B.flat?P.common(B.own):0,o=d.wh||w;if(!w||o===wh)return d.y===y?null:{...d,y};const els={...d.els},q=parse(d.els);for(const i in q)if(q[i]&&(q[i].k==='muro'||q[i].k==='columna')&&(q[i].y||0)+q[i].h===o)els[i]=JSON.stringify({...q[i],h:wh-(q[i].y||0)});return{...d,y,wh,els}}
 function rename(id){const d=info(id);$('dNP').dataset.id=id;$('npH').textContent='Cambiar nombre';$('npN').value=d.name;$('npB').textContent='Guardar';$('npD').hidden=false;$('npD').textContent=d.k==='lam'?'Borrar lámina':'Borrar plano';$('npD').dataset.ok='';$('dNP').showModal()}
 const save=(id,d)=>window.put('planos',id,d);
 /* la lista muestra cada piso en la especialidad elegida: así queda armado el juego de planos completo */

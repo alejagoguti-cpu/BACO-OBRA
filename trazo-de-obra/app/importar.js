@@ -3,8 +3,8 @@
 'use strict';
 const P=Plano,IMG=/^(png|jpe?g|webp|gif|bmp|svg|avif|heic|heif)$/,ext=f=>((String(f.name||'').match(/\.([a-z0-9]+)$/i)||[])[1]||'').toLowerCase(),pause=()=>new Promise(r=>setTimeout(r,0));
 const nm=n=>String(n).replace(/\.\w+$/,''),n0=v=>Math.round(v).toLocaleString('es-CO');
-/* mismo archivo en otra versión: HLF_v3, HLF rev B, HLF (2), HLF 2026-12-20 */
-const same=n=>{let k=nm(n).toLowerCase(),o;do{o=k;k=k.replace(/[\s._-]*(\(\d+\)|v(er(si[oó]n)?)?[\s._-]*\d+|rev[\s._-]*[a-z0-9]{0,2}|\d{4}[-_.]?\d{2}[-_.]?\d{2}|final|nuev[oa]|copia|actualizad[oa])$/,'')}while(k!==o&&k);return k||nm(n).toLowerCase()};
+/* mismo archivo en otra versión */
+const same=n=>Geo.ver(nm(n));
 
 /* ---------- Hilo de lectura ---------- */
 const CODE=`let B='',api=null;onmessage=async e=>{const q=e.data;try{if(!B){B=q.base;importScripts(...['lib/geom.js','geo.js','redes.js','modelo.js',q.kind==='dxf'?'dxf.js':'lector.js'].map(x=>B+x));if(q.kind!=='dxf')importScripts(B+'lib/web-ifc-api-iife.js');await Lib.S.ready;Lib.S.useExperimentalFeatures=true}
@@ -45,10 +45,12 @@ async function ifc(row,ctx,wait){const f=row.f,floors=[...ctx.docs].filter(([,d]
     ctx.docs.set(key,d);ctx.hit.add(key);if(l.box)ctx.box=ctx.box?[Math.min(ctx.box[0],l.box[0]),Math.min(ctx.box[1],l.box[1]),Math.max(ctx.box[2],l.box[2]),Math.max(ctx.box[3],l.box[3])]:l.box;ctx.len+=l.len;await pause()}
   ctx.org=ctx.org||r.org;ctx.files[fid]={n:f.name,s:f.size,at:Date.now(),t:r.walls?'arq':'red'};if(old)ctx.notes.push(`${nm(f.name)} reemplazó a la versión anterior. Tus cambios se conservan.`);if(r.moved===2)ctx.notes.push(`${nm(f.name)} venía en otro sitio y lo centré sobre el edificio. Revisa que haya quedado bien.`);if(r.skipped)ctx.notes.push(`${n0(r.skipped)} de ${n0(r.n)} piezas de ${nm(f.name)} no se pudieron dibujar.`);return r}
 
+const drew=d=>Object.values(Planos.parse(d.els)).some(o=>o&&!o.x);
 /* al final: miniaturas, especialidades y cuartos de cada piso, y la portada del proyecto */
-async function finish(ctx){const l=[...ctx.hit];let k=0,rooms=0;const lib=await fetch('data/lib.json').then(r=>r.json()).then(j=>P.Base(j)).catch(()=>null);
+async function finish(ctx){const l=[...ctx.hit];let k=0,rooms=0,orf=0;const lib=await fetch('data/lib.json').then(r=>r.json()).then(j=>P.Base(j)).catch(()=>null);
   for(const id of l){const d=ctx.docs.get(id);note(`Dibujando ${d.name}`,k++/l.length*70);await pause();if(!d.base&&!(d.mep||[]).length&&!Object.values(d.els||{}).some(Boolean)){d.deleted=true;continue}
-    try{const b=await Planos.getAll(d),els={};for(const i in d.els||{})if(d.els[i])try{els[i]=JSON.parse(d.els[i])}catch(e){}const M=P.Modelo(b,els,lib),th=Planos.thumbOf(M);if(th)d.th=th;d.rd=Planos.has(M);const r=b&&b.rooms.length&&!b.flat?b.rooms:M.rooms().filter(r=>r.a>1.5||r.n).map(r=>[r.num,r.n,0,0,r.a]);d.q={n:r.length,a:Math.round(r.reduce((a,x)=>a+(+x[4]||0),0))};if(d.fl)rooms+=r.length}catch(e){console.error(e)}}
+    try{const b=await Planos.getAll(d),els={};for(const i in d.els||{})if(d.els[i])try{els[i]=JSON.parse(d.els[i])}catch(e){}const M=P.Modelo(b,els,lib),th=Planos.thumbOf(M);const w=JSON.parse(ctx.was.get(id)||'{}');if(w.base&&w.base!==d.base){const M0=P.Modelo(await Planos.getAll(w),els,lib);orf+=Object.values(els).filter(o=>o&&(o.k==='puerta'||o.k==='ventana')&&M0.wall(o.w)&&!M.wall(o.w)).length}if(th)d.th=th;d.rd=Planos.has(M);const r=b&&b.rooms.length&&!b.flat?b.rooms:M.rooms().filter(r=>r.a>1.5||r.n).map(r=>[r.num,r.n,0,0,r.a]);d.q={n:r.length,a:Math.round(r.reduce((a,x)=>a+(+x[4]||0),0))};if(d.fl)rooms+=r.length}catch(e){console.error(e)}}
+  if(orf)ctx.notes.push(orf===1?'Una puerta o ventana que cambiaste estaba en un muro que ya no viene en el archivo nuevo, así que no se ve.':`${orf} puertas o ventanas que cambiaste estaban en muros que ya no vienen en el archivo nuevo, así que no se ven.`);
   ctx.rooms=rooms;for(const id of new Set([...l,...ctx.docs.keys()])){const d=ctx.docs.get(id);if(ctx.hit.has(id)||JSON.stringify(d)!==ctx.was.get(id))await put('planos',id,d,ctx.pid)}
   note('Haciendo la portada en 3D',80);await pause();const F=[...ctx.docs.values()].filter(d=>!d.deleted&&d.fl);let cov=null;try{const b=await cover(F,lib);if(b)cov=await save(b,b.type)}catch(e){console.error(e)}
   const old=(obras[ctx.pid]||{}).cov;await setMeta({at:Date.now(),org:ctx.org||null,box:ctx.box||null,files:ctx.files,nf:F.length,...(cov?{cov}:{})},ctx.pid);if(store){const use=new Set([...ctx.docs.values()].flatMap(d=>[d.base,...(d.mep||[])]));for(const i of new Set([...ctx.dead.filter(r=>r&&/^a:/.test(r)&&!use.has(r)).map(r=>r.slice(2)),...(cov&&old&&!/^data\//.test(old)?[old]:[])]))store.delete(i).catch(()=>{})}}
@@ -68,6 +70,8 @@ async function run(files){if(busy||!files.length)return;if(db&&!store){toast('Tu
   try{const Q=rows.slice(),late=new Set();while(Q.length){const row=Q.shift(),x=ext(row.f);row.s='on';show('Abriendo '+row.f.name);
       try{if(/^ifc/.test(x)){const r=await ifc(row,ctx,!late.has(row)&&![...ctx.docs.values()].some(d=>d.fl&&d.base&&d.lv===undefined)&&Q.some(q=>/^ifc/.test(ext(q.f))));if(r.wait){late.add(row);row.s='';Q.push(row);continue}}else if(x==='dxf')await dxf(row,ctx);else await sheet(row,ctx,x);row.s='ok'}
       catch(e){if(e&&e.cancel||off)throw{cancel:1};row.s='bad';row.e=why2(e);console.error(e);if(e&&e.code==='quota_or_state')break}}
+    /* pisos que la versión nueva ya no trae: se van, salvo que la persona haya dibujado en ellos */
+    for(const[id,d]of ctx.docs){if(d.deleted||ctx.hit.has(id)||d.base||(d.mep||[]).length)continue;const w=JSON.parse(ctx.was.get(id)||'{}');if(!w.base&&!(w.mep||[]).length)continue;ctx.hit.add(id);if(drew(d))ctx.notes.push(`“${d.name}” ya no viene en el archivo nuevo. Quedó solo lo que tú habías dibujado ahí.`);else d.els={}}
     if(ctx.hit.size){show('Dibujando los pisos');await finish(ctx)}busy=false;done(ctx,cad)}
   catch(e){busy=false;if(e&&e.cancel){$('dImp').close();toast('Cancelaste la subida.')}else{console.error(e);dlg('No se pudo terminar',`<p>${esc(why2(e))}</p>`,'<button type="button" class="go" data-x>Cerrar</button>')}}
   finally{busy=false;if(PID===pid)render()}}
@@ -83,17 +87,18 @@ const mts=v=>(v/1000).toLocaleString('es-CO',{maximumFractionDigits:v<2e4?2:1});
 function ask(row,r){return new Promise((ok,no)=>{const a=r.opts[0].k,L=r.opts.filter(o=>Math.max(o.w,o.d)>900&&Math.max(o.w,o.d)<2e6).slice(0,3);if(L.length<2)return ok(a);const k=r.unit;
   dlg('¿Cuánto mide en la realidad?',`<p class="mute">${esc(row.f.name)} no dice bien en qué unidad está dibujado. Elige la medida correcta del plano completo.</p><div class="acts2" style="grid-template-columns:1fr;display:grid">${L.map((o,i)=>`<button type="button" data-u="${o.k}" class="${i?'':'go'}">${mts(r.size[0]*o.k/k)} × ${mts(r.size[1]*o.k/k)} m</button>`).join('')}</div>`,btn('imX','Cancelar'));stop=()=>{stop=null;no({cancel:1})};
   $('imX').onclick=()=>{off=true;if(stop)stop()};for(const b of $('imB').querySelectorAll('[data-u]'))b.onclick=()=>{stop=null;show('Armando el plano');ok(+b.dataset.u)}})}
-async function dxf(row,ctx){const f=row.f,old=Object.keys(ctx.files).find(id=>same(ctx.files[id].n)===same(f.name))||null,fid=old||uid(),mine=new Map();
-  if(old)for(const[id,d]of ctx.docs){if((d.bf===old||(d.mf||[]).includes(old))&&d.lk)mine.set(d.lk,id);strip(d,old,ctx.dead)}
-  const isFl=d=>!d.deleted&&d.fl,rvt=[...ctx.docs.values()].some(d=>isFl(d)&&d.base&&d.lv===undefined),floors=[];
-  for(const[id,d]of ctx.docs){if(!isFl(d))continue;const M=P.Modelo(await Planos.getAll(d),Planos.parse(d.els),null),ws=M.walls().filter(w=>!w.low).map(w=>[...w.a,...w.b]);if(ws.length)floors.push({id,lv:d.lv===undefined?Geo.storey(d.name):d.lv,ws})}
-  const opt={org:ctx.org&&ctx.org.dx?ctx.org:null,floors,unit:0},go=()=>read(f,'dxf',opt,(p,m)=>step(row,p*.9,m));let r=await go();
+async function dxf(row,ctx){const f=row.f,old=Object.keys(ctx.files).find(id=>same(ctx.files[id].n)===same(f.name))||null,fid=old||uid(),prev=[],isFl=d=>!d.deleted&&d.fl;
+  /* lo que puso la versión anterior: cada plano nuevo cae sobre el que reemplaza */
+  if(old)for(const[id,d]of ctx.docs){if(!d.deleted&&d.lk&&(d.bf===old||(d.mf||[]).includes(old))){let ws=[];if(d.bf===old)try{ws=P.Modelo(await Planos.getBase(d.base),{},null).walls().filter(w=>!w.low).map(w=>[...w.a,...w.b])}catch(e){console.error(e)}prev.push({id,lk:d.lk,fl:d.fl?1:0,ws})}strip(d,old,ctx.dead)}
+  const rvt=[...ctx.docs.values()].some(d=>isFl(d)&&d.base&&d.lv===undefined),floors=[];
+  for(const[id,d]of ctx.docs){if(!isFl(d)||!d.base&&prev.some(p=>p.id===id))continue;const M=P.Modelo(await Planos.getAll(d),Planos.parse(d.els),null),ws=M.walls().filter(w=>!w.low).map(w=>[...w.a,...w.b]);if(ws.length)floors.push({id,lv:d.lv===undefined?Geo.storey(d.name):d.lv,ws})}
+  const opt={org:ctx.org&&ctx.org.dx?ctx.org:null,floors,prev,unit:0},go=()=>read(f,'dxf',opt,(p,m)=>step(row,p*.9,m));let r=await go();
   if(!r.sure){const u=ctx.unit||await ask(row,r);ctx.unit=u;if(u!==r.unit){opt.unit=u;r=await go()}}
   const seen={},put1=async s=>{const id=await save(new Blob([s],{type:'application/json'}),'application/json'),ref='a:'+id;Planos.bases.set(ref,Promise.resolve(P.Base(JSON.parse(s))));if(off)throw{cancel:1};return ref};let k=0,nw=0,nd=0,no=0,nr=0,dup=0;
   for(const l of r.levels){step(row,90+9*k++/r.levels.length,'Guardando '+l.name);
     if(l.red){const d=ctx.docs.get(l.into),ref=await put1(l.red);d.mep=[...(d.mep||[]),ref];d.mf=[...(d.mf||d.mep.slice(1).map(()=>null)),fid];d.at=Date.now();ctx.hit.add(l.into);ctx.len+=l.len;nr++;/* solo traía redes: ya quedaron en su piso */if(!l.walls){l.json=l.red=null;continue}}
-    let lk=l.name+'|'+(l.lv===null?'':l.lv);seen[lk]=(seen[lk]||0)+1;if(seen[lk]>1)lk+='#'+seen[lk];const key=mine.get(lk)||uid(),d=ctx.docs.get(key)||{name:l.name,els:{}},taken=[...ctx.docs].some(([id,q])=>id!==key&&isFl(q)&&q.lv===l.lv&&(q.base||Object.values(q.els||{}).some(Boolean)));
-    d.at=Date.now();delete d.deleted;const net=!!l.red,ref=await put1(l.json);l.json=l.red=null;if(l.walls||!l.fl||l.into){d.base=ref;d.bf=fid}else{d.mep=[...(d.mep||[]),ref];d.mf=[...(d.mf||d.mep.slice(1).map(()=>null)),fid]}
+    let lk=l.name+'|'+(l.lv===null?'':l.lv);seen[lk]=(seen[lk]||0)+1;if(seen[lk]>1)lk+='#'+seen[lk];const key=l.was||uid(),d=ctx.docs.get(key)||{name:l.name,els:{}},pn=l.was?String(d.lk).replace(/\|[^|]*$/,''):'',taken=[...ctx.docs].some(([id,q])=>id!==key&&isFl(q)&&q.lv===l.lv&&(q.base||Object.values(q.els||{}).some(Boolean)));
+    d.at=Date.now();delete d.deleted;/* si en el dibujo cambió el título, el plano toma el nuevo; si lo nombró la persona, se queda */if(l.was&&d.name===pn&&Geo.ver(l.name)!==Geo.ver(pn))d.name=l.name;const net=!!l.red,ref=await put1(l.json);l.json=l.red=null;if(l.walls||!l.fl||l.into){d.base=ref;d.bf=fid}else{d.mep=[...(d.mep||[]),ref];d.mf=[...(d.mf||d.mep.slice(1).map(()=>null)),fid]}
     d.h=l.h;d.lk=lk;d.pl=l.pl;if(l.ne!==null)d.ne=l.ne;if(l.fl&&!l.into&&!rvt&&!taken){d.fl=1;d.lv=l.lv;d.y=l.elev;nw+=l.walls;nd+=(l.cnt.puerta||0)+(l.cnt.ventana||0);if(l.box)ctx.box=ctx.box?[Math.min(ctx.box[0],l.box[0]),Math.min(ctx.box[1],l.box[1]),Math.max(ctx.box[2],l.box[2]),Math.max(ctx.box[3],l.box[3])]:l.box;ctx.len+=l.len}else{delete d.fl;delete d.lv;no++;if(l.fl&&!net)dup++}
     ctx.docs.set(key,d);ctx.hit.add(key);await pause()}
   const L=[...ctx.docs.values()].filter(d=>isFl(d)&&d.lv!==undefined),alt=Geo.alts(L.map(d=>d.lv),Object.fromEntries(L.map(d=>[d.lv,d.ne])));{const wh=Geo.tall(alt);for(const[id,d]of ctx.docs)if(L.includes(d)){const q=await Planos.rise(d,alt[d.lv],wh[d.lv]);if(q)ctx.docs.set(id,q)}}
