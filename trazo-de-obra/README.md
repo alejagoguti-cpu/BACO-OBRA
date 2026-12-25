@@ -1,18 +1,25 @@
 # Trazo de obra
 
-App para planear una obra, dibujar sus planos con 3D en vivo y seguir el avance.
+Plantilla maestra para proyectos de arquitectura y obra. Cada semana se crea un proyecto, se sube su modelo y la app arma sola los planos, las especialidades y el 3D.
 
 ## Qué hace
 
-- **Inicio:** cómo va la obra y qué toca ahora.
+- **Planos con 3D en vivo:** se dibuja en planta (cuartos, muros, puertas, ventanas, muebles) y el 3D cambia al instante.
 - **Tareas y fechas:** actividades, avance y cronograma.
 - **Inventario:** materiales, entradas y salidas.
 - **Historial y fotos** de la obra.
 
-## Cómo se abre
+## Carpetas
 
-La app es una página que corre en claude.ai, con su base de datos y sus fotos guardadas ahí. Los archivos están en `app/`. Para verla en tu computador, sin guardar datos:
+- `app/`: la página completa. Corre en claude.ai, con su base de datos y sus fotos guardadas ahí.
+- `preparacion/`: cómo se convirtió el modelo del hotel que viene de muestra. La app no lo necesita para funcionar.
+- `pruebas/`: recorridos automáticos en computador y celular.
+- `LICENCIAS.md`: librerías libres que usa.
+
+## Verla en tu computador
+
+Así se abre sin guardar datos:
 
 ```bash
-npx serve app
+npx serve trazo-de-obra/app
 ```

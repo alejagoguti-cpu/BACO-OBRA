@@ -1,0 +1,677 @@
+[
+{
+"i": "cama",
+"k": "HLF-MOB CAM-01 Cama Twin Acolchada Suite|1730 x 2036 x 1094 mm|Mobiliario",
+"n": "Cama",
+"g": "Dormir",
+"max": 1200,
+"r": 1,
+"m": "#ece9e3"
+},
+{
+"i": "noche",
+"k": "HLF-MOB MES-01 Mesa Noche Cilindrica Suite|Cilindrica 450 mm con Lampara Colgante|Mobiliario",
+"n": "Mesa de noche",
+"g": "Dormir",
+"m": "#a58f7e"
+},
+{
+"i": "closet",
+"k": "HLF-MOB CL-01 Closet Principal Suite|HLF-MOB SUITE Closet Principal|Mobiliario",
+"n": "Clóset",
+"g": "Dormir",
+"r": 3,
+"m": "#cdbb9f"
+},
+{
+"i": "perchero",
+"k": "HLF-MOB Bar Perchero Suite|HLF-MOB Bar Perchero Suite|Mobiliario",
+"n": "Perchero",
+"g": "Dormir",
+"m": "#cdbb9f"
+},
+{
+"i": "banca",
+"k": "HLF-T BA-02 Banca apoyo cama 1.60x0.45|HLF-T BA-02 Banca apoyo cama 1.60x0.45|Mobiliario",
+"n": "Banca",
+"g": "Dormir",
+"r": 1,
+"m": "#b9a88f"
+},
+{
+"i": "sofa",
+"k": "Símbolo de importación|SOFFA|SOFFA ",
+"n": "Sofá",
+"g": "Sala",
+"max": 1100,
+"r": 3,
+"m": "#a59d86"
+},
+{
+"i": "butaca",
+"k": "HLF-MOB SIL-01 Butaca Suite|HLF-MOB SUITE Silla Butaca|Mobiliario",
+"n": "Butaca",
+"g": "Sala",
+"max": 1000,
+"m": "#d3cfc7"
+},
+{
+"i": "silla",
+"k": "Símbolo de importación|SILLA HAB PRINCIPAL|SILLA HAB PRINCIPAL",
+"n": "Silla",
+"g": "Sala",
+"max": 1000,
+"r": 3,
+"m": "#a39b8f"
+},
+{
+"i": "mesa80",
+"k": "HLF-T M-01 Mesa redonda 0.80|HLF-T M-01 Mesa redonda 0.80|Mobiliario",
+"n": "Mesa 80",
+"g": "Sala",
+"m": "#ebe6dc"
+},
+{
+"i": "mesa110",
+"k": "HLF-T M-02 Mesa redonda 1.10|HLF-T M-02 Mesa redonda 1.10|Mobiliario",
+"n": "Mesa 110",
+"g": "Sala",
+"m": "#ebe6dc"
+},
+{
+"i": "centro",
+"k": "HLF-T MA-03 Mesa organica 1.00x0.65|HLF-T MA-03 Mesa organica 1.00x0.65|Mobiliario",
+"n": "Mesa de centro",
+"g": "Sala",
+"m": "#d8cfc2"
+},
+{
+"i": "tapete",
+"k": "HLF-MOB SUITE TA-01 Tapete redondo - trazos concentricos|HLF-MOB SUITE TA-01 Tapete redondo - trazos concentricos|Mobiliario",
+"n": "Tapete",
+"g": "Sala",
+"max": 600,
+"m": "#8b8b8b"
+},
+{
+"i": "lampara",
+"k": "HLF-MOB SUITE LP-02 Lampara de pie arco doble negra|HLF-MOB SUITE LP-02 Lampara de pie arco doble negra|Mobiliario",
+"n": "Lámpara",
+"g": "Sala"
+},
+{
+"i": "tv",
+"k": "HLF-TV LED 55 PARED|55 pulgadas|Equipos eléctricos",
+"n": "Televisor",
+"g": "Sala",
+"y": 900,
+"r": 3
+},
+{
+"i": "minibar",
+"k": "HLF-MOB ME-02 Minibar Acolchado Curvo|625 x 800 x 1285 mm|Mobiliario",
+"n": "Minibar",
+"g": "Sala",
+"max": 900,
+"r": 3
+},
+{
+"i": "wc",
+"k": "M_Sanitario - Cisterna|Privado - Vaciado mayor que 6,1 Lpf|Aparatos sanitarios",
+"c": "bano",
+"n": "Sanitario",
+"g": "Baño",
+"r": 2
+},
+{
+"i": "lava",
+"k": "118350004_BIM_Revit_LIBRE|53x39 Biar washbasin|Aparatos sanitarios",
+"c": "bano",
+"n": "Lavamanos",
+"g": "Baño",
+"y": 760,
+"max": 500,
+"m": "#f4f4f2"
+},
+{
+"i": "meson",
+"k": "HLF-MOB BAÑO MESON MARMOL PARAMETRICO|Marmol gris|Muebles de obra",
+"c": "bano",
+"n": "Mesón",
+"g": "Baño",
+"y": 300,
+"m": "#dedddb"
+},
+{
+"i": "ducha",
+"k": "Shower-Rainhead-KOHLER-Awaken-K-76464_LIBRE|K-76464 CP|Aparatos sanitarios",
+"c": "bano",
+"n": "Regadera",
+"g": "Baño",
+"y": 2050,
+"max": 300,
+"m": "#8e8e8e"
+},
+{
+"i": "cama1",
+"n": "Cama sencilla",
+"g": "Dormir",
+"m": "#ece9e3",
+"b": [
+[
+0,
+0,
+30,
+1000,
+300,
+1900
+],
+[
+0,
+300,
+40,
+960,
+230,
+1860
+],
+[
+0,
+530,
+-690,
+620,
+110,
+360
+],
+[
+0,
+0,
+-950,
+1000,
+1000,
+60
+]
+]
+},
+{
+"i": "escritorio",
+"n": "Escritorio",
+"g": "Sala",
+"m": "#cdbb9f",
+"b": [
+[
+0,
+720,
+0,
+1400,
+30,
+600
+],
+[
+-685,
+0,
+0,
+30,
+720,
+600
+],
+[
+685,
+0,
+0,
+30,
+720,
+600
+],
+[
+0,
+420,
+-270,
+1340,
+300,
+30
+]
+]
+},
+{
+"i": "comedor",
+"n": "Comedor 6",
+"g": "Sala",
+"m": "#cdbb9f",
+"b": [
+[
+0,
+720,
+0,
+1800,
+40,
+900
+],
+[
+-850,
+0,
+-400,
+60,
+720,
+60
+],
+[
+-850,
+0,
+400,
+60,
+720,
+60
+],
+[
+850,
+0,
+-400,
+60,
+720,
+60
+],
+[
+850,
+0,
+400,
+60,
+720,
+60
+],
+[
+-560,
+420,
+-620,
+430,
+40,
+430
+],
+[
+-560,
+420,
+620,
+430,
+40,
+430
+],
+[
+0,
+420,
+-620,
+430,
+40,
+430
+],
+[
+0,
+420,
+620,
+430,
+40,
+430
+],
+[
+560,
+420,
+-620,
+430,
+40,
+430
+],
+[
+560,
+420,
+620,
+430,
+40,
+430
+],
+[
+-560,
+460,
+-815,
+430,
+400,
+40
+],
+[
+-560,
+460,
+815,
+430,
+400,
+40
+],
+[
+0,
+460,
+-815,
+430,
+400,
+40
+],
+[
+0,
+460,
+815,
+430,
+400,
+40
+],
+[
+560,
+460,
+-815,
+430,
+400,
+40
+],
+[
+560,
+460,
+815,
+430,
+400,
+40
+],
+[
+-560,
+0,
+-620,
+40,
+420,
+40
+],
+[
+-560,
+0,
+620,
+40,
+420,
+40
+],
+[
+0,
+0,
+-620,
+40,
+420,
+40
+],
+[
+0,
+0,
+620,
+40,
+420,
+40
+],
+[
+560,
+0,
+-620,
+40,
+420,
+40
+],
+[
+560,
+0,
+620,
+40,
+420,
+40
+]
+]
+},
+{
+"i": "cocina",
+"n": "Cocina",
+"g": "Cocina",
+"m": "#cdbb9f",
+"b": [
+[
+0,
+0,
+0,
+2400,
+880,
+600
+],
+[
+0,
+880,
+0,
+2400,
+30,
+620
+],
+[
+-600,
+910,
+0,
+560,
+8,
+400
+],
+[
+-600,
+918,
+-240,
+40,
+220,
+40
+],
+[
+600,
+910,
+0,
+600,
+12,
+500
+]
+]
+},
+{
+"i": "nevera",
+"n": "Nevera",
+"g": "Cocina",
+"m": "#d9dcdf",
+"b": [
+[
+0,
+0,
+0,
+700,
+1750,
+680
+],
+[
+0,
+60,
+350,
+680,
+1680,
+24
+]
+]
+},
+{
+"i": "lavadora",
+"n": "Lavadora",
+"g": "Cocina",
+"m": "#eceef0",
+"b": [
+[
+0,
+0,
+0,
+600,
+850,
+600
+],
+[
+0,
+850,
+-250,
+600,
+60,
+90
+]
+]
+},
+{
+"i": "escalera",
+"c": "escalera",
+"n": "Escalera",
+"g": "Obra",
+"m": "#d6d3cc",
+"b": [
+[
+0,
+0,
+2100,
+1000,
+176,
+280
+],
+[
+0,
+0,
+1820,
+1000,
+353,
+280
+],
+[
+0,
+0,
+1540,
+1000,
+529,
+280
+],
+[
+0,
+0,
+1260,
+1000,
+706,
+280
+],
+[
+0,
+0,
+980,
+1000,
+882,
+280
+],
+[
+0,
+0,
+700,
+1000,
+1059,
+280
+],
+[
+0,
+0,
+420,
+1000,
+1235,
+280
+],
+[
+0,
+0,
+140,
+1000,
+1412,
+280
+],
+[
+0,
+0,
+-140,
+1000,
+1588,
+280
+],
+[
+0,
+0,
+-420,
+1000,
+1765,
+280
+],
+[
+0,
+0,
+-700,
+1000,
+1941,
+280
+],
+[
+0,
+0,
+-980,
+1000,
+2118,
+280
+],
+[
+0,
+0,
+-1260,
+1000,
+2294,
+280
+],
+[
+0,
+0,
+-1540,
+1000,
+2471,
+280
+],
+[
+0,
+0,
+-1820,
+1000,
+2647,
+280
+],
+[
+0,
+0,
+-2100,
+1000,
+2824,
+280
+]
+]
+},
+{
+"i": "columna",
+"c": "columna",
+"n": "Columna",
+"g": "Obra",
+"m": "#8b8f98",
+"b": [
+[
+0,
+0,
+0,
+400,
+3000,
+400
+]
+]
+}
+]

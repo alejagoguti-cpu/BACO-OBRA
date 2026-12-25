@@ -1,0 +1,19 @@
+/* celular: toques y arrastres reales */
+const {chromium,devices}=require('playwright'),serve=require('./serve.js');
+(async()=>{const s=await serve(),b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']}),c=await b.newContext({...devices['iPhone 13']}),p=await c.newPage();p.setDefaultTimeout(6000);const err=[];p.on('pageerror',e=>err.push(e.message+' '+(e.stack||'').split('\n').slice(1,3).join('|')));let bad=0;const ok=(n,c,x)=>{if(!c)bad++;console.log(c?'ok  ':'MAL ',n,x===undefined?'':x)};
+const cdp=await c.newCDPSession(p),T=(t,l)=>cdp.send('Input.dispatchTouchEvent',{type:t,touchPoints:l.map(([x,y],i)=>({x,y,id:i}))});
+const drag=async(a,b,n=6)=>{await T('touchStart',[a]);for(let i=1;i<=n;i++)await T('touchMove',[[a[0]+(b[0]-a[0])*i/n,a[1]+(b[1]-a[1])*i/n]]);await T('touchEnd',[])};
+await p.goto(`http://127.0.0.1:${s.port}/#planos`);await p.waitForFunction(()=>window.Planos);await p.waitForTimeout(300);await p.screenshot({path:'m1a.png'});
+await p.evaluate(()=>{location.hash='plano/h2'});await p.waitForFunction(()=>Planos.E&&Planos.E.by&&Planos.V3&&Planos.V3.ok&&Planos.V3.B,null,{timeout:40000});await p.waitForTimeout(700);await p.screenshot({path:'m1b.png'});
+const S=(x,y)=>p.evaluate(([x,y])=>{const v=Planos.E.v,b=document.getElementById('ov').getBoundingClientRect();return[(x-v.x)*v.k+b.left,(y-v.y)*v.k+b.top]},[x,y]);
+/* pellizco */
+const k0=await p.evaluate(()=>Planos.E.v.k);await T('touchStart',[[160,400],[230,400]]);for(let i=1;i<=8;i++)await T('touchMove',[[160-i*10,400],[230+i*10,400]]);await T('touchEnd',[]);const k1=await p.evaluate(()=>Planos.E.v.k);ok('pellizco acerca',k1>k0*2,[k0,k1]);
+await p.evaluate(()=>Planos.fit([-20500,-15500,-17000,-4500]));await p.waitForTimeout(400);let q=await S(-18200,-9000);await p.touchscreen.tap(q[0],q[1]);await p.waitForTimeout(300);await p.screenshot({path:'m1c.png'});
+/* plano nuevo: cuarto arrastrando el dedo */
+await p.evaluate(()=>{location.hash='planos'});await p.waitForTimeout(250);await p.tap('#plNew');await p.fill('#npN','Casa');await p.tap('#npB');await p.waitForFunction(()=>Planos.E&&Planos.E.name==='Casa'&&Planos.E.by);await p.waitForTimeout(500);await p.screenshot({path:'m1d.png'});
+await drag([60,330],[300,560]);await p.waitForTimeout(400);let r=await p.evaluate(()=>({n:Object.keys(Planos.E.M.els).length,r:Planos.E.M.rooms().map(r=>r.a.toFixed(2)),t:Planos.E.tool}));ok('cuarto con el dedo',r.n===4&&r.r.length===1,JSON.stringify(r));await p.screenshot({path:'m1e.png'});
+await p.tap('[data-t=puerta]');const w=await p.evaluate(()=>{const w=Planos.E.M.walls()[2];return[(w.a[0]+w.b[0])/2,(w.a[1]+w.b[1])/2]});q=await S(...w);await p.touchscreen.tap(q[0],q[1]);await p.waitForTimeout(300);r=await p.evaluate(()=>Object.values(Planos.E.M.els).filter(e=>e.k==='puerta'));ok('puerta con el dedo',r.length===1,JSON.stringify(r));await p.screenshot({path:'m1f.png'});
+await p.tap('#pX');await p.tap('[data-t=mueble]');await p.waitForTimeout(300);await p.screenshot({path:'m1g.png'});await p.tap('[data-i=cama]');q=await p.evaluate(()=>{const v=Planos.E.v,r=Planos.E.M.rooms()[0],b=document.getElementById('ov').getBoundingClientRect();return[(r.p[0]-v.x)*v.k+b.left,(r.p[1]-v.y)*v.k+b.top]});await p.touchscreen.tap(q[0],q[1]);await p.waitForTimeout(300);r=await p.evaluate(()=>Object.values(Planos.E.M.els).filter(e=>e.k==='mueble'));ok('cama con el dedo',r.length===1,JSON.stringify(r));
+await p.tap('#pX');await p.tap('[data-t=mas]');await p.waitForTimeout(250);await p.screenshot({path:'m1h.png'});await p.tap('#pX');await p.tap('#ed3');await p.waitForTimeout(600);await p.screenshot({path:'m1i.png'});
+const o=await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth);ok('sin desborde lateral',o<=0,o);
+console.log('errores',err.slice(0,6),'malos',bad);await b.close();s.close()})().catch(e=>{console.log('FALLO',e.message);process.exit(1)});

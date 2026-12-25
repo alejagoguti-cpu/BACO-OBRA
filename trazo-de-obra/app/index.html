@@ -4,10 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Trazo de obra</title>
-<meta name="claude:search" content="App para planear una obra y seguir su avance. Muestra cómo va la obra, qué actividades tocan hoy y un botón para actualizar cada una. Incluye fechas, inventario de materiales, historial, fotos de la obra y un edificio 3D que crece con el avance.">
+<meta name="claude:search" content="App de arquitectura y obra. Planos que se dibujan en planta y se ven en 3D al instante, con los pisos, redes y láminas del Hotel La Fotona, y subida de archivos de Revit (IFC), DXF, PDF e imágenes. También muestra cómo va la obra, las tareas con sus fechas, el inventario de materiales, el historial y las fotos.">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<link rel="stylesheet" href="planos.css">
 <style>
 /* Una columna de decisiones: cómo va, qué toca hoy, actualizar. Azul = acción; verde y rojo = estado */
 :root{color-scheme:light;--bg:#edf0f6;--card:#fff;--ink:#0c0e14;--mute:#596173;--line:#dce1eb;--blue:#1d4dff;--yellow:#f3ee5f;--mint:#c4f3a6;--rose:#ffd5c9;--red:#c9300a;
@@ -24,7 +25,7 @@ h1,h2,h3{margin:0;font-weight:600;letter-spacing:-.03em;text-wrap:balance}
 h1{font-size:32px;line-height:1.1}h2{font-size:23px}h3{font-size:18px;letter-spacing:-.02em}
 .mute{color:var(--mute)}p{margin:0}
 .t{background:var(--card);border-radius:24px;padding:24px;min-width:0}
-.stack{display:grid;gap:14px}
+.stack{display:grid;gap:14px}section{scroll-margin-top:140px}
 button,.btn{font:600 16px var(--f);cursor:pointer;border:0;border-radius:99px;padding:13px 22px;background:var(--bg);color:var(--ink);min-height:48px}
 button:hover{filter:brightness(.95)}
 .go{background:var(--blue);color:#fff}
@@ -74,6 +75,7 @@ dialog::backdrop{background:#0c0e1499}
 .chip.low{background:var(--yellow)}
 #low{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:16px 24px}
 .btn{text-decoration:none;display:inline-block}
+.plc{display:grid;grid-template-columns:minmax(0,300px) 1fr;gap:22px;align-items:center;color:var(--ink);text-decoration:none;padding:16px}.plc:hover{outline:2px solid var(--blue)}.plc img{width:100%;aspect-ratio:3/2;object-fit:contain;border-radius:14px;background:#fff;border:1px solid var(--line)}.plc>span{display:grid;gap:4px}.plc b{font-size:23px;font-weight:600;letter-spacing:-.03em;line-height:1.15}
 dialog form{display:grid;gap:18px}
 label.f{display:grid;gap:6px;font-weight:500}
 input,select{font:500 16px var(--f);color:var(--ink);width:100%;background:var(--bg);border:0;border-radius:14px;padding:14px;min-height:50px;min-width:0}
@@ -94,7 +96,7 @@ body{padding-bottom:84px}.app{padding:12px 12px 24px}
 nav{position:fixed;z-index:5;left:10px;right:10px;bottom:10px;display:grid;grid-template-columns:repeat(5,1fr);box-shadow:0 10px 34px #0c0e1440}
 nav a{padding:14px 0;text-align:center;font-size:13px}
 .mat{grid-template-columns:1fr auto}.mat .two{grid-column:1/-1}.mat .two button{width:100%}
-.t{padding:20px;border-radius:22px}.hero{grid-template-columns:1fr;padding:0}.sum{padding:24px 20px}.b3d{min-height:290px}
+.t{padding:20px;border-radius:22px}.plc{grid-template-columns:128px 1fr;gap:14px;padding:12px}.plc b{font-size:18px}.plc .mute{font-size:14px;line-height:1.3}.hero{grid-template-columns:1fr;padding:0}.sum{padding:24px 20px}.b3d{min-height:290px}
 #now .row{grid-template-columns:1fr}#now .row button{width:100%}.row button{padding:12px 16px}
 dialog{margin:auto auto 10px;padding:22px}.act{flex-direction:column-reverse}.act button{width:100%}
 #toast{bottom:88px}}
@@ -103,7 +105,7 @@ dialog{margin:auto auto 10px;padding:22px}.act{flex-direction:column-reverse}.ac
 <body>
 <div class="app">
 <div class="top"><div class="brand"><svg width="30" height="30" viewBox="0 0 34 34" aria-hidden="true"><path d="M0 0h17v17H0z" fill="#1d4dff"/><path d="M17 17a17 17 0 0 1 17-17v17z" fill="#ff4a1c"/><circle cx="8.5" cy="25.5" r="8.5" fill="#0c0e14"/><path d="M17 17h17L17 34z" fill="#f3ee5f"/></svg>Trazo de obra</div>
-<nav><a href="#resumen">Inicio</a><a href="#planeacion">Plan</a><a href="#cronograma">Fechas</a><a href="#inventario">Inventario</a><a href="#bitacora">Historial</a></nav></div>
+<nav><a href="#resumen">Inicio</a><a href="#planos">Planos</a><a href="#planeacion">Tareas</a><a href="#inventario">Inventario</a><a href="#bitacora">Historial</a></nav></div>
 <main>
 <p id="status" class="t" style="margin-bottom:14px" role="status" hidden></p>
 
@@ -111,17 +113,26 @@ dialog{margin:auto auto 10px;padding:22px}.act{flex-direction:column-reverse}.ac
   <div class="t demo" id="demo"><span><b>Esta obra es un ejemplo.</b> Pruébala, o crea la tuya en un minuto.</span><button id="new">Crear mi obra</button></div>
   <div class="t hero"><div class="sum"><h1 id="pname"></h1><div id="big"></div><div class="meter" id="meter"></div><p id="lead" style="font-size:18px"></p></div>
     <div class="b3d"><canvas id="tower" role="img" aria-label="Edificio 3D que crece con el avance"></canvas></div></div>
+  <a class="t plc" href="#planos"><img src="data/h2.webp" alt=""><span><b>Planos y modelo 3D</b><span class="mute">Dibuja, cambia muros y míralo en 3D al instante.</span></span></a>
   <div class="t"><div class="head"><h2>Qué toca ahora</h2></div><div id="now"></div></div>
   <div class="t" id="low" hidden><span id="lowT"></span><a class="btn" href="#inventario">Ver inventario</a></div>
   <div class="t" id="home"><div class="head"><h2>Fotos de la obra</h2><button id="addP">Subir fotos</button></div><input class="file" type="file" id="hoF" accept="image/*" multiple tabindex="-1" aria-label="Elegir fotos de la obra"><div id="gal"></div></div>
 </section>
 
-<section id="planeacion" class="stack">
-  <div class="t"><div class="head"><h1>Plan de la obra</h1><button class="go" id="add">Agregar actividad</button></div><div id="plan"></div></div>
-  <details class="t"><summary id="cksum"></summary><div id="checks" style="margin-top:12px"></div></details>
+<section id="planos" class="stack">
+  <div class="t"><h1>Planos</h1><p class="mute" style="margin-top:6px">Dibuja en planta y míralo en 3D al mismo tiempo.</p>
+    <div class="up2"><button class="go" id="plNew">Plano nuevo<small>Empieza con un cuarto y sigue dibujando</small></button><button id="plUp">Subir archivo<small>Revit, IFC, DXF, PDF o imagen</small></button></div>
+    <input class="file" type="file" id="plF" accept=".rvt,.ifc,.ifczip,.dxf,.dwg,.pdf,image/*" tabindex="-1" aria-label="Elegir archivo de plano"></div>
+  <div class="t" id="plMineT" hidden><h2>Mis planos</h2><div class="cards" id="plMine"></div></div>
+  <div class="t"><h2>Hotel La Fotona</h2><p class="mute" style="margin-top:4px">Sale de tu modelo de Revit. Toca un piso para verlo, medirlo o cambiarlo.</p><div class="cards" id="plHotel"></div></div>
+  <div class="t" id="plSh"><h2>Láminas del Piso 2</h2><p class="mute" style="margin-top:4px">Tus planos ya dibujados. Toca uno para verlo grande.</p><div class="seg" id="shG" role="group" aria-label="Tipo de lámina"></div><div class="seg" id="shR" role="group" aria-label="Habitación"></div><div class="cards" id="shL"></div></div>
 </section>
 
-<section id="cronograma"><div class="t"><h1>Fechas</h1><div id="gantt"></div></div></section>
+<section id="planeacion" class="stack">
+  <div class="t"><div class="head"><h1>Tareas de la obra</h1><button class="go" id="add">Agregar actividad</button></div><div id="plan"></div></div>
+  <details class="t"><summary id="cksum"></summary><div id="checks" style="margin-top:12px"></div></details>
+  <div class="t"><h2>Fechas</h2><div id="gantt"></div></div>
+</section>
 
 <section id="inventario" class="stack">
   <div class="t"><div class="head"><h1>Inventario</h1><button class="go" id="addM">Agregar material</button></div><p class="mute" id="invS"></p><div id="mats"></div></div>
@@ -172,6 +183,16 @@ dialog{margin:auto auto 10px;padding:22px}.act{flex-direction:column-reverse}.ac
   <div class="two"><label class="f">Empieza<input type="date" id="nwS" required></label><label class="f">Dura (meses)<input type="number" id="nwM" min="1" max="120" value="10" required></label></div>
   <div class="act"><button type="button" data-x>Cancelar</button><button class="go">Crear obra</button></div></form></dialog>
 <dialog id="dPic" aria-labelledby="pcT"><img id="pcI" alt=""><h3 id="pcT"></h3><p id="pcN" class="mute"></p><div class="act"><button type="button" class="quiet" id="pcD" style="color:var(--red)">Quitar foto</button><button type="button" class="go" data-x>Cerrar</button></div></dialog>
+<dialog id="dNP" aria-labelledby="npH"><form id="fNP">
+  <h2 id="npH">Plano nuevo</h2><label class="f">Nombre<input id="npN" autocomplete="off" placeholder="Ejemplo: Apartamento 301"></label>
+  <div class="act"><button type="button" class="quiet" id="npD" style="color:var(--red)" hidden>Borrar plano</button><button type="button" data-x>Cancelar</button><button class="go" id="npB">Empezar a dibujar</button></div></form></dialog>
+<dialog id="dScale" aria-labelledby="scH"><form id="fScale">
+  <div><h2 id="scH">¿Cuánto mide de verdad?</h2><p class="mute">Escribe la medida real de la línea que marcaste, en metros.</p></div>
+  <label class="f">Medida (m)<input id="scV" inputmode="decimal" autocomplete="off" placeholder="Ejemplo: 3,20" style="font-size:24px;font-weight:600"></label><p class="err" id="scE" role="alert"></p>
+  <div class="act"><button type="button" data-x>Cancelar</button><button class="go">Ajustar</button></div></form></dialog>
+<dialog id="dOut" aria-labelledby="ouH"><div class="stack"><h2 id="ouH">Descargar</h2><div id="ouB" class="stack"></div><p class="err" id="ouE" role="alert"></p><div class="act"><button type="button" data-x>Cerrar</button></div></div></dialog>
+<dialog id="dImp" aria-labelledby="imH"><div class="stack"><h2 id="imH"></h2><div id="imB" class="stack"></div><div class="act" id="imA"><button type="button" data-x>Cerrar</button></div></div></dialog>
+<dialog id="dSheet" aria-labelledby="shH"><div class="head" style="margin:0"><h3 id="shH"></h3><div style="display:flex;gap:8px"><button id="shF">Ver completa</button><button class="go" data-x>Cerrar</button></div></div><div id="shB" tabindex="0" aria-label="Lámina. Arrastra para moverla, usa la rueda o dos dedos para acercar"></div></dialog>
 <div id="toast" role="status" hidden></div>
 
 <script>
@@ -187,7 +208,7 @@ const EXLOG=[['2026-09-30',11,'Inicio de excavación sin novedades.'],['2026-10-
 /* etapa, inicio y fin como fracción de la obra, costo */
 const TYP=[['Diseños y planos',0,.2,5],['Licencia de construcción',.1,.28,3],['Preliminares y excavación',.25,.35,7],['Cimentación',.32,.45,14],['Estructura',.42,.65,27],['Muros',.55,.74,10],['Redes de agua, luz y gas',.6,.82,14],['Acabados y fachada',.75,.97,17],['Entrega',.96,1,3]];
 const CHECKS=['Estudio de suelos','Levantamiento topográfico','Diseños coordinados (arquitectura, estructura, redes)','Presupuesto aprobado','Licencia de construcción','Plan de seguridad en obra'];
-let saved={acts:{},logs:{},inv:{},movs:{},meta:{}},db=null,store=null,ready=false;
+let saved={acts:{},logs:{},inv:{},movs:{},planos:{},meta:{}},db=null,store=null,ready=false;
 
 /* Los datos guardados pertenecen a una obra (pid). Las pruebas en el ejemplo no se mezclan con la obra propia. */
 const own=()=>!!saved.meta.blank,mine=x=>x.pid===saved.meta.pid;
@@ -229,26 +250,26 @@ function render(){
   $('demo').hidden=own();
   $('pname').textContent=saved.meta.name||(own()?'Mi obra':'Edificio Alameda');
   $('big').textContent=R0(r)+'%';$('meter').innerHTML=meter(r,q);goal=r;
-  $('lead').textContent=!l.length?'Agrega la primera actividad en Plan.':r>=100?'La obra está terminada.':d>0?`La obra va un poco atrasada: hoy debería ir en ${R0(q)}%.`.replace('un poco ',d>8?'':'un poco '):'La obra va a tiempo.';
+  $('lead').textContent=!l.length?'Agrega la primera actividad en Tareas.':r>=100?'La obra está terminada.':d>0?`La obra va un poco atrasada: hoy debería ir en ${R0(q)}%.`.replace('un poco ',d>8?'':'un poco '):'La obra va a tiempo.';
   const open=l.filter(a=>pc(a)<100),on=open.filter(a=>D(a.start)<=Date.now()).sort((a,b)=>late(b)-late(a)),next=open.filter(a=>D(a.start)>Date.now());
-  $('now').innerHTML=[...on,...next.slice(0,on.length?1:2)].map(a=>row(a)).join('')||'<p class="mute" style="padding:12px 0">No hay actividades pendientes. Puedes agregar más en Plan.</p>';
+  $('now').innerHTML=[...on,...next.slice(0,on.length?1:2)].map(a=>row(a)).join('')||'<p class="mute" style="padding:12px 0">No hay actividades pendientes. Puedes agregar más en Tareas.</p>';
   $('plan').innerHTML=l.map(a=>row(a,1)).join('')||'<p class="mute" style="padding:12px 0">Todavía no hay actividades. Toca “Agregar actividad”.</p>';
   const ck=i=>saved.meta.checks?.[i]??(!own()&&i<5),n=CHECKS.filter((_,i)=>ck(i)).length;
   $('cksum').textContent=`Requisitos antes de construir: ${n} de ${CHECKS.length} listos`;
   $('checks').innerHTML=CHECKS.map((c,i)=>`<label class="check"><input type="checkbox" id="chk${i}" data-c="${i}" ${ck(i)?'checked':''}>${c}</label>`).join('');
   $('logs').innerHTML=logs().map(x=>`<div class="log"><p class="mute">${esc(nice(x.date))}${x.who?', '+esc(x.who):''}</p><h3>${x.activity?`${esc(x.activity)}: ${+x.pct||0}%`:x.photos?.length?'Fotos de la obra':`Obra total: ${R0(+x.total||0)}%`}</h3>${x.note?`<p>${esc(x.note)}</p>`:''}${x.photos?.length?`<div class="pics">${x.photos.map(p=>thumb(x,p)).join('')}</div>`:''}</div>`).join('')||'<p class="mute" style="padding:12px 0">Aquí aparecerá cada avance que guardes.</p>';
-  inventory();gallery();dates(l);curve(l);
+  inventory();gallery();dates(l);curve(l);if(window.Planos)Planos.sync();
 }
 function span(l){const s=Math.min(...l.map(a=>D(a.start)).filter(isFinite)),e=Math.max(...l.map(a=>D(a.end)+DAY).filter(isFinite));return l.length&&e>s?[s,e]:null}
 const mon=t=>new Date(t).toLocaleDateString('es',{month:'short',year:'numeric'});
 function dates(l){
-  const sp=span(l);if(!sp){$('gantt').innerHTML='<p class="mute">Agrega actividades en Plan para ver las fechas.</p>';return}
+  const sp=span(l);if(!sp){$('gantt').innerHTML='<p class="mute">Agrega actividades para ver las fechas.</p>';return}
   const[s,e]=sp,P=t=>(t-s)/(e-s)*100,n=P(Date.now());
   $('gantt').innerHTML=`<p class="leg" style="margin-top:12px"><span><i style="background:var(--blue)"></i>Hecho</span><span><i style="background:#b9ccff"></i>Por hacer</span><span><i style="background:var(--red)"></i>Atrasada</span><span><i style="background:var(--ink);width:3px"></i>Hoy</span></p><div class="months"><span>${mon(s)}</span><span>${mon(e-DAY)}</span></div>`+
   l.map(a=>`<div class="g ${late(a)?'late':''}"><span>${esc(a.name)} <span class="mute" style="font-size:14px">${nice(a.start)} a ${nice(a.end)}</span></span><div><b style="left:${P(D(a.start))||0}%;width:${Math.max(1.5,P(D(a.end)+DAY)-P(D(a.start)))||1.5}%"><i style="width:${pc(a)}%"></i></b>${n>=0&&n<=100?`<u style="left:${n}%"></u>`:''}</div></div>`).join('');
 }
 function curve(l){
-  const sp=span(l);if(!sp){$('curve').innerHTML='<p class="mute">Agrega actividades en Plan para ver la gráfica.</p>';return}
+  const sp=span(l);if(!sp){$('curve').innerHTML='<p class="mute">Agrega actividades en Tareas para ver la gráfica.</p>';return}
   const[s,e]=sp,W=Math.max(270,Math.min(980,$('curve').clientWidth||600)),H=250,X=t=>40+(t-s)/(e-s)*(W-54),Y=v=>H-26-v/100*(H-40),now=Math.min(e,Math.max(s,Date.now()));
   const pl=Array.from({length:41},(_,i)=>{const t=s+(e-s)*i/40;return X(t)+','+Y(total(l,a=>planned(a,t)))}).join(' ');
   const re=[[s,0],...logs().slice().reverse().filter(x=>D(x.date)>=s&&D(x.date)<now-DAY).map(x=>[D(x.date),+x.total||0]),[now,real()]].map(([t,v])=>X(t)+','+Y(v)).join(' ');
@@ -343,7 +364,7 @@ $('fNew').onsubmit=async e=>{e.preventDefault();$('dNew').close();const s=D($('n
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.up)openUp(b.dataset.up);else if(b.dataset.edit)openEd(b.dataset.edit);else if(b.dataset.mat)openMat(b.dataset.mat);else if(b.dataset.in)openMov(b.dataset.in,1);else if(b.dataset.out)openMov(b.dataset.out,-1);else if(b.dataset.pic)openPic(b.dataset.log,b.dataset.pic);else if('x'in b.dataset)b.closest('dialog').close()});
 $('checks').onchange=e=>{if(can())put('meta','proyecto',{...saved.meta,checks:{...saved.meta.checks,[e.target.dataset.c]:e.target.checked}})};
 
-function route(){const h=['resumen','planeacion','cronograma','inventario','bitacora'].includes(location.hash.slice(1))?location.hash.slice(1):'resumen';
+function route(){const q=location.hash.slice(1),h=/^plano\//.test(q)?'planos':q==='cronograma'?'planeacion':['resumen','planos','planeacion','inventario','bitacora'].includes(q)?q:'resumen';
   document.querySelectorAll('section').forEach(s=>s.hidden=s.id!==h);
   document.querySelectorAll('nav a').forEach(a=>a.getAttribute('href')==='#'+h?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));curve(acts());scrollTo(0,0)}
 let goal=0,shown=0;
@@ -388,10 +409,11 @@ addEventListener('hashchange',route);addEventListener('resize',()=>curve(acts())
   try{db=await window.claude?.use('db')}catch(e){db=null}
   if(!db){ready=true;say('Los cambios que hagas aquí no se guardan. Abre la app con tu sesión de Claude para guardarlos.');return}
   window.claude.use('assets').then(a=>{store=a;gallery()},()=>{});
-  const got=new Set(),done=k=>{got.add(k);if(got.size===5){ready=true;say('')}},fail=()=>say('No se pudieron leer tus datos. Cierra la app y vuelve a abrirla.');
-  for(const k of['acts','logs','inv','movs'])db.collection(k).onSnapshot(q=>{saved[k]={};q.docs.forEach(d=>saved[k][d.id]={...d.data()});done(k);render()},fail);
+  const got=new Set(),done=k=>{got.add(k);if(got.size===6){ready=true;say('')}},fail=()=>say('No se pudieron leer tus datos. Cierra la app y vuelve a abrirla.');
+  for(const k of['acts','logs','inv','movs','planos'])db.collection(k).onSnapshot(q=>{saved[k]={};q.docs.forEach(d=>saved[k][d.id]={...d.data()});done(k);render()},fail);
   db.doc('meta/proyecto').onSnapshot(s=>{saved.meta=s.exists?{...s.data()}:{};done('meta');render()},fail);
 })();
 </script>
+<script defer src="lib/geom.js"></script><script defer src="geo.js"></script><script defer src="modelo.js"></script><script defer src="vista3d.js"></script><script defer src="importar.js"></script><script defer src="salida.js"></script><script defer src="planos.js"></script>
 </body>
 </html>
