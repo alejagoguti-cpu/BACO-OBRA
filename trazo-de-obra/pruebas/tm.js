@@ -1,5 +1,5 @@
 /* prueba del modelo en Node */
-global.self=global;const fs=require('fs');global.Geo=require('../app/geo.js');require('../app/lib/geom.js');const P=require('../app/modelo.js');
+global.self=global;const fs=require('fs');global.Geo=require('../app/geo.js');global.Redes=require('../app/redes.js');require('../app/lib/geom.js');const P=require('../app/modelo.js');
 const J=f=>JSON.parse(fs.readFileSync('data/'+f+'.json')),lib=P.Base(J('lib'));let bad=0;const ok=(c,m)=>{console.log((c?'bien ':'MAL  ')+m);if(!c)bad++};
 /* 1. cuarto nuevo de 4 x 3 m a ejes, muros de 120 */
 {const m=P.Modelo(null,{},lib);const w=(a,b,e)=>({k:'muro',a,b,e:e||120,h:2500,y:0});

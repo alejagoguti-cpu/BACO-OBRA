@@ -414,6 +414,6 @@ addEventListener('hashchange',route);addEventListener('resize',()=>curve(acts())
   db.doc('meta/proyecto').onSnapshot(s=>{saved.meta=s.exists?{...s.data()}:{};done('meta');render()},fail);
 })();
 </script>
-<script defer src="lib/geom.js"></script><script defer src="geo.js"></script><script defer src="modelo.js"></script><script defer src="vista3d.js"></script><script defer src="importar.js"></script><script defer src="salida.js"></script><script defer src="planos.js"></script>
+<script defer src="lib/geom.js"></script><script defer src="geo.js"></script><script defer src="redes.js"></script><script defer src="modelo.js"></script><script defer src="vista3d.js"></script><script defer src="importar.js"></script><script defer src="salida.js"></script><script defer src="planos.js"></script>
 </body>
 </html>
