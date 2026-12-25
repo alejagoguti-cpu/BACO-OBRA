@@ -26,7 +26,7 @@ const DIA={conduit:PVC.slice(0,6),af:PVC,otras:PVC,acs:[['1/2"',15.9],['3/4"',22
 const DEF={conduit:21.3,af:21.3,acs:15.9,san:82.6,rci:33.4,ductos:[300,200],otras:26.7};
 const wd=d=>Array.isArray(d)?d[0]:d,same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 /* nombre comercial si la medida es exacta; si viene del modelo, los milímetros medidos */
-const nom=(r,d)=>{const q=(DIA[r]||PVC).find(x=>same(x[1],d));return q?q[0]:Array.isArray(d)?d[0]+' × '+d[1]+' mm':R(d)+' mm'};
+const nom=(r,d)=>{if(!d)return'Sin diámetro';const q=(DIA[r]||PVC).find(x=>same(x[1],d));return q?q[0]:Array.isArray(d)?d[0]+' × '+d[1]+' mm':R(d)+' mm'};
 
 /* ---------- Puntos ---------- w: va pegado al muro. y: altura. */
 const PT={
@@ -71,26 +71,26 @@ function block(m,f,u0,u1,y0,y1,v0,v1){const o=m.v.length/3;for(const y of[y0,y1]
 function heights(o){if(Array.isArray(o.y))return o.p.map((_,i)=>o.y[Math.min(i,o.y.length-1)]);let y=o.y||0;const r=[y];for(let i=1;i<o.p.length;i++){if(o.s)y-=H(o.p[i][0]-o.p[i-1][0],o.p[i][1]-o.p[i-1][1])*o.s/100;r.push(R(y))}return r}
 /* bajadas y subidas hasta el punto que conecta */
 function drops(o,M){const Y=heights(o),out=[],n=o.p.length-1,pts=M?M.points(o.r):[];for(const i of[0,n]){const q=pts.find(q=>H(q.p[0]-o.p[i][0],q.p[1]-o.p[i][1])<60);if(!q||q.t==='llave')continue;const y=q.t==='bajante'?Y[i]:q.y||0;if(Math.abs(y-Y[i])>30)out.push([[o.p[i][0],Y[i],o.p[i][1]],[o.p[i][0],y,o.p[i][1]]])}return out}
-function meshTube(o,M){const m=mesh(),Y=heights(o);for(let i=1;i<o.p.length;i++)pipe(m,[o.p[i-1][0],Y[i-1],o.p[i-1][1]],[o.p[i][0],Y[i],o.p[i][1]],o.d);for(const[a,b]of drops(o,M))pipe(m,a,b,Array.isArray(o.d)?Math.min(...o.d):o.d);return m}
+function meshTube(o,M){const m=mesh(),Y=heights(o),D=o.d||DEF[o.r];for(let i=1;i<o.p.length;i++)pipe(m,[o.p[i-1][0],Y[i-1],o.p[i-1][1]],[o.p[i][0],Y[i],o.p[i][1]],D);for(const[a,b]of drops(o,M))pipe(m,a,b,Array.isArray(D)?Math.min(...D):D);return m}
 function meshPoint(o,h){const m=mesh(),f=frame(o),y=o.y||0,B=(...a)=>block(m,f,...a),C=(r,y0,y1)=>pipe(m,[o.p[0],y0,o.p[1]],[o.p[0],y1,o.p[1]],r*2);h=h||2500;
   ({toma:()=>B(-58,58,y-38,y+38,0,14),interruptor:()=>{B(-38,38,y-58,y+58,0,14);B(-12,12,y-22,y+22,14,24)},dato:()=>B(-38,38,y-58,y+58,0,14),luz:()=>C(95,y-35,y),aplique:()=>B(-60,60,y-110,y+110,0,90),tablero:()=>B(-190,190,y-280,y+280,0,95),
     agua:()=>{pipe(m,[...f(0,0).slice(0,1),y,f(0,0)[1]],[f(0,70)[0],y,f(0,70)[1]],24);B(-30,30,y-30,y+30,55,95)},llave:()=>{B(-55,55,y-32,y+32,-32,32);B(-60,60,y+32,y+44,-9,9)},calentador:()=>B(-180,180,y-320,y+320,0,230),
     desague:()=>C(30,y-150,y+60),sifon:()=>B(-75,75,y-6,y+8,-75,75),bajante:()=>C(55,-300,h),caja:()=>B(-300,300,-600,y+10,-300,300),rociador:()=>{C(12,y-20,y+120);C(24,y-30,y-18)},gabinete:()=>B(-350,350,y-400,y+400,0,190),rejilla:()=>B(-225,225,y-20,y+8,-225,225),equipo:()=>B(-440,440,y-140,y+140,0,205)}[o.t]||(()=>C(30,y-30,y+30)))();return m}
 
 /* ---------- Redes que vienen del modelo ---------- cada tubo queda suelto, con su nombre (~ID de Revit, o ~red.número) */
-function decode(cats){const N={cats:{},by:new Map()};for(const k in cats||{}){const c=cats[k];let S;if(c.S)S=new Int32Array(G.u16(c.S).buffer);else{const L=G.u16(c.L||''),I=new Int16Array(L.buffer);S=new Int32Array(L.length);for(let i=0;i<L.length;i++)S[i]=i%7===6?L[i]:i%7%3===1?I[i]:I[i]*2}
-    add(N,k,S,Array.from({length:S.length/7},(_,i)=>c.i&&c.i[i]?String(c.i[i]):k+'.'+i),c.n||0,c.m?[{o:c.m.o,q:c.m.q||1,p:G.u16(c.m.p),x:G.u16(c.m.x)}]:[])}return Object.keys(N.cats).length?N:null}
-function add(N,k,S,ids,n,ms){const c=N.cats[k]||(N.cats[k]={n:0,S:new Int32Array(0),id:[],ms:[]}),q=new Int32Array(c.S.length+S.length);q.set(c.S);q.set(S,c.S.length);for(const x of ids){let i='~'+String(x).replace(/^~/,'');while(N.by.has(i))i+='_';N.by.set(i,[k,c.id.length]);c.id.push(i)}c.S=q;c.n+=n;c.ms.push(...ms)}
+function decode(cats){const N={cats:{},by:new Map()};for(const k in cats||{}){const c=cats[k];let S;if(c.S){S=new Int32Array(G.u16(c.S).buffer);/* los de un dibujo guardan el diámetro en décimas */if(c.x){S=Float64Array.from(S);for(let i=6;i<S.length;i+=7)S[i]/=10}}else{const L=G.u16(c.L||''),I=new Int16Array(L.buffer);S=new Int32Array(L.length);for(let i=0;i<L.length;i++)S[i]=i%7===6?L[i]:i%7%3===1?I[i]:I[i]*2}
+    add(N,k,S,Array.from({length:S.length/7},(_,i)=>c.i&&c.i[i]?String(c.i[i]):k+'.'+i),c.n||0,c.m?[{o:c.m.o,q:c.m.q||1,p:G.u16(c.m.p),x:G.u16(c.m.x)}]:[]);if(c.x)N.cats[k].x=1}return Object.keys(N.cats).length?N:null}
+function add(N,k,S,ids,n,ms){const c=N.cats[k]||(N.cats[k]={n:0,S:new Int32Array(0),id:[],ms:[]}),q=new(c.S.length&&c.S instanceof Float64Array||S instanceof Float64Array?Float64Array:Int32Array)(c.S.length+S.length);q.set(c.S);q.set(S,c.S.length);for(const x of ids){let i='~'+String(x).replace(/^~/,'');while(N.by.has(i))i+='_';N.by.set(i,[k,c.id.length]);c.id.push(i)}c.S=q;c.n+=n;c.ms.push(...ms)}
 /* une las redes de varios archivos en un mismo piso */
-function union(L){L=L.filter(Boolean);if(L.length<2)return L[0]||null;const N={cats:{},by:new Map()};for(const n of L)for(const k in n.cats){const c=n.cats[k];add(N,k,c.S,c.id,c.n,c.ms)}return N}
+function union(L){L=L.filter(Boolean);if(L.length<2)return L[0]||null;const N={cats:{},by:new Map()};for(const n of L)for(const k in n.cats){const c=n.cats[k];add(N,k,c.S,c.id,c.n,c.ms);if(c.x)N.cats[k].x=1}return N}
 function tube(N,id){const q=N&&N.by.get(id);if(!q)return null;const S=N.cats[q[0]].S,i=q[1]*7;return{k:'tubo',r:q[0],p:[[S[i],S[i+2]],[S[i+3],S[i+5]]],y:[S[i+1],S[i+4]],d:S[i+6]}}
 const long=o=>{const Y=heights(o);let l=0;for(let i=1;i<o.p.length;i++)l+=H(o.p[i][0]-o.p[i-1][0],Y[i]-Y[i-1],o.p[i][1]-o.p[i-1][1]);return l};
 
 /* ---------- Cantidades ---------- por especialidad: metros por diámetro y número de aparatos */
-const span=l=>{const s=l.slice().sort((a,b)=>a[0]-b[0]),o=[];for(const[d,m]of s){const q=o[o.length-1];if(q&&d-q[0]<=2.5){q[1]=d;q[2]+=m}else o.push([d,d,m])}
-  /* restos muy cortos de piezas: van juntos */const t=o.reduce((a,x)=>a+x[2],0),big=o.filter(x=>o.length<5||x[2]>=t*.012),r=o.filter(x=>!big.includes(x)).reduce((a,x)=>a+x[2],0),q=big.map(([a,b,m])=>[R(a)===R(b)?R(a)+' mm':R(a)+' a '+R(b)+' mm',m]);if(r>.05)q.push(['Otros diámetros',r]);return q};
+const span=l=>{const s=l.slice().sort((a,b)=>a[0]-b[0]),o=[],no=s.filter(x=>!x[0]).reduce((a,x)=>a+x[1],0);for(const[d,m]of s){if(!d)continue;const q=o[o.length-1];if(q&&d-q[0]<=2.5){q[1]=d;q[2]+=m}else o.push([d,d,m])}
+  /* restos muy cortos de piezas: van juntos */const t=o.reduce((a,x)=>a+x[2],0),big=o.filter(x=>o.length<5||x[2]>=t*.012),r=o.filter(x=>!big.includes(x)).reduce((a,x)=>a+x[2],0),q=big.map(([a,b,m])=>[R(a)===R(b)?R(a)+' mm':R(a)+' a '+R(b)+' mm',m]);if(r>.05)q.push(['Otros diámetros',r]);if(no)q.push(['Sin diámetro en el plano',no]);return q};
 function count(M){const Q={},g=r=>{const e=EOF[r]||EK.otras;return Q[e.k]||(Q[e.k]={m:{},p:{},t:0})},N=M.base&&M.base.nets,pipeTo=(r,d,l)=>{const q=g(r),k=nom(r,d);q.m[k]=(q.m[k]||0)+l;q.t+=l};
-  if(N)for(const k in N.cats){const c=N.cats[k],D={};for(let i=0;i<c.id.length;i++){if(c.id[i]in M.els)continue;const j=i*7,S=c.S;D[S[j+6]]=(D[S[j+6]]||0)+H(S[j+3]-S[j],S[j+4]-S[j+1],S[j+5]-S[j+2])/1000}if(c.id.length){const q=g(k);for(const[n,l]of span(Object.entries(D).map(([d,l])=>[+d,l]))){q.m[n]=(q.m[n]||0)+l;q.t+=l}}
+  if(N)for(const k in N.cats){const c=N.cats[k],D={};for(let i=0;i<c.id.length;i++){if(c.id[i]in M.els)continue;const j=i*7,S=c.S;D[S[j+6]]=(D[S[j+6]]||0)+H(S[j+3]-S[j],S[j+4]-S[j+1],S[j+5]-S[j+2])/1000}if(c.id.length){const q=g(k);for(const[n,l]of c.x?Object.entries(D).map(([d,l])=>[+d?nom(k,+d):'Sin diámetro en el plano',l]):span(Object.entries(D).map(([d,l])=>[+d,l]))){q.m[n]=(q.m[n]||0)+l;q.t+=l}}
     if((k==='aparatos'||k==='luminarias')&&c.n)g(k).p[k==='aparatos'?'Tomas e interruptores del modelo':'Luces del modelo']=c.n}
   for(const id in M.els){const o=M.els[id];if(!o)continue;if(o.k==='tubo'){pipeTo(o.r,o.d,long(o)/1000);for(const[a,b]of drops(o,M))pipeTo(o.r,o.d,Math.abs(a[1]-b[1])/1000)}else if(o.k==='punto'){const q=g(o.r),n=PLU[o.t]||'Puntos';q.p[n]=(q.p[n]||0)+1}}
   if(M.base){let n={};for(const e of M.base.els)if(e.c==='elec'&&M.item(e.i)){const k=String(e.f||e.n||'Aparato');n[k]=(n[k]||0)+1}for(const k in n)g('aparatos').p[k]=(g('aparatos').p[k]||0)+n[k]}

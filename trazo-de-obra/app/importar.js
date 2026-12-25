@@ -36,10 +36,10 @@ async function twin(ctx,f,r){const F=ctx.files;for(const id in F)if(same(F[id].n
   for(const id in F){let n=0,t=0;for(const d of ctx.docs.values())for(const ref of[d.bf===id?d.base:null,...(d.mep||[]).filter((_,i)=>(d.mf||[])[i]===id)])if(ref)try{const B=await Planos.getBase(ref);for(const e of B.els){t++;if(ids.has(e.i))n++}}catch(e){}if(t&&n/t>b){b=n/t;best=id}}return best}
 const strip=(d,id,dead)=>{if(d.bf===id){dead.push(d.base);d.base=null;d.bf=null}const k=(d.mep||[]).map((_,i)=>i).filter(i=>(d.mf||[])[i]!==id||(dead.push(d.mep[i]),false));d.mep=k.map(i=>d.mep[i]);d.mf=k.map(i=>(d.mf||[])[i]||null)};
 
-async function ifc(row,ctx,wait){const f=row.f,floors=[...ctx.docs].filter(([,d])=>!d.deleted).map(([id,d])=>({id,name:d.name,elev:d.y||0}));
+async function ifc(row,ctx,wait){const f=row.f,floors=[...ctx.docs].filter(([,d])=>!d.deleted&&d.fl).map(([id,d])=>({id,name:d.name,elev:d.y||0}));
   const r=await read(f,'ifc',{org:ctx.org,floors,box:ctx.box,wait},(p,m)=>step(row,p*.92,m));if(r.wait)return r;
   for(const l of r.levels){l.els=[];const j=JSON.parse(l.json);for(const e of j.els)l.els.push(e.i);l.j=j}
-  const old=await twin(ctx,f,r),fid=old||uid();if(old)for(const d of ctx.docs.values())strip(d,old,ctx.dead);let k=0;
+  const old=await twin(ctx,f,r),fid=old||uid();if(old)for(const d of ctx.docs.values())strip(d,old,ctx.dead);let k=0;if(r.walls&&[...ctx.docs.values()].some(d=>!d.deleted&&d.fl&&d.lv!==undefined)){yield1(ctx);for(const l of r.levels)if(l.key&&!(ctx.docs.get(l.key)||{}).fl)l.key=null}
   for(const l of r.levels){step(row,92+7*k++/r.levels.length,'Guardando '+l.name);const id=await save(new Blob([l.json],{type:'application/json'}),'application/json'),ref='a:'+id;Planos.bases.set(ref,Promise.resolve(P.Base(l.j)));l.j=l.json=null;if(off)throw{cancel:1};
     const key=l.key||uid(),d=ctx.docs.get(key)||{name:l.name,els:{},fl:1,y:l.elev,h:l.h};d.fl=1;d.at=Date.now();delete d.deleted;delete d.id;if(r.walls&&!d.base){d.base=ref;d.bf=fid;d.h=l.h;if(!l.key)d.name=l.name}else{d.mep=[...(d.mep||[]),ref];d.mf=[...(d.mf||d.mep.slice(1).map(()=>null)),fid]}
     ctx.docs.set(key,d);ctx.hit.add(key);if(l.box)ctx.box=ctx.box?[Math.min(ctx.box[0],l.box[0]),Math.min(ctx.box[1],l.box[1]),Math.max(ctx.box[2],l.box[2]),Math.max(ctx.box[3],l.box[3])]:l.box;ctx.len+=l.len;await pause()}
@@ -48,14 +48,14 @@ async function ifc(row,ctx,wait){const f=row.f,floors=[...ctx.docs].filter(([,d]
 /* al final: miniaturas, especialidades y cuartos de cada piso, y la portada del proyecto */
 async function finish(ctx){const l=[...ctx.hit];let k=0,rooms=0;const lib=await fetch('data/lib.json').then(r=>r.json()).then(j=>P.Base(j)).catch(()=>null);
   for(const id of l){const d=ctx.docs.get(id);note(`Dibujando ${d.name}`,k++/l.length*70);await pause();if(!d.base&&!(d.mep||[]).length&&!Object.values(d.els||{}).some(Boolean)){d.deleted=true;continue}
-    try{const b=await Planos.getAll(d),els={};for(const i in d.els||{})if(d.els[i])try{els[i]=JSON.parse(d.els[i])}catch(e){}const M=P.Modelo(b,els,lib),th=Planos.thumbOf(M);if(th)d.th=th;d.rd=Planos.has(M);const r=b.rooms.length?b.rooms:M.rooms().filter(r=>r.a>1.5).map(r=>[r.num,r.n,0,0,r.a]);d.q={n:r.length,a:Math.round(r.reduce((a,x)=>a+(+x[4]||0),0))};rooms+=r.length}catch(e){console.error(e)}}
+    try{const b=await Planos.getAll(d),els={};for(const i in d.els||{})if(d.els[i])try{els[i]=JSON.parse(d.els[i])}catch(e){}const M=P.Modelo(b,els,lib),th=Planos.thumbOf(M);if(th)d.th=th;d.rd=Planos.has(M);const r=b&&b.rooms.length&&!b.flat?b.rooms:M.rooms().filter(r=>r.a>1.5||r.n).map(r=>[r.num,r.n,0,0,r.a]);d.q={n:r.length,a:Math.round(r.reduce((a,x)=>a+(+x[4]||0),0))};if(d.fl)rooms+=r.length}catch(e){console.error(e)}}
   ctx.rooms=rooms;for(const id of new Set([...l,...ctx.docs.keys()])){const d=ctx.docs.get(id);if(ctx.hit.has(id)||JSON.stringify(d)!==ctx.was.get(id))await put('planos',id,d,ctx.pid)}
   note('Haciendo la portada en 3D',80);await pause();const F=[...ctx.docs.values()].filter(d=>!d.deleted&&d.fl);let cov=null;try{const b=await cover(F,lib);if(b)cov=await save(b,b.type)}catch(e){console.error(e)}
   const old=(obras[ctx.pid]||{}).cov;await setMeta({at:Date.now(),org:ctx.org||null,box:ctx.box||null,files:ctx.files,nf:F.length,...(cov?{cov}:{})},ctx.pid);if(store){const use=new Set([...ctx.docs.values()].flatMap(d=>[d.base,...(d.mep||[])]));for(const i of new Set([...ctx.dead.filter(r=>r&&/^a:/.test(r)&&!use.has(r)).map(r=>r.slice(2)),...(cov&&old&&!/^data\//.test(old)?[old]:[])]))store.delete(i).catch(()=>{})}}
 const note=(m,p)=>{const i=$('imB').querySelector('.meter i'),s=$('imB').querySelector('[role=status]');if(i)i.style.width=p+'%';if(s)s.textContent=m};
 /* maqueta blanca del edificio completo */
 async function cover(F,lib){if(!F.length)return null;F=F.slice().sort((a,b)=>(a.y||0)-(b.y||0));const cv=document.createElement('canvas');cv.style.cssText='position:fixed;left:-3000px;top:0;width:960px;height:600px';document.body.append(cv);const V=Vista3D(cv,{});if(!V){cv.remove();return null}
-  try{const B=[];for(const d of F)B.push(await Planos.getAll(d));const i=Math.max(0,F.findIndex(d=>(d.y||0)>=-100)),only=!B.some(b=>b&&b.els.some(e=>e.c==='muro')),lay={};if(only)for(const n of Planos.NET)lay['red:'+n[0]]=true;V.size();V.O.a=.62;V.O.b=1.08;V.load(P.Modelo(B[i],{},lib),lay);V.rest(B.map((b,k)=>({base:b,y:(F[k].y||0)-(F[i].y||0)})).filter((_,k)=>k!==i));if(only){V.show(lay)}V.fit();
+  try{const B=[];for(const d of F)B.push(P.Modelo(await Planos.getAll(d),Planos.parse(d.els),lib));const i=Math.max(0,F.findIndex(d=>(d.y||0)>=-100)),only=!B.some(m=>m.walls().length||m.base&&m.base.els.some(e=>e.c==='muro')),lay={};if(only)for(const n of Planos.NET)lay['red:'+n[0]]=true;V.size();V.O.a=.62;V.O.b=1.08;V.load(B[i],lay);V.rest(B.map((M,k)=>({M,y:(F[k].y||0)-(F[i].y||0)})).filter((_,k)=>k!==i));if(only){V.show(lay)}V.fit();
     const c=V.shot(1200,750);return await new Promise(r=>c.toBlob(r,'image/webp',.86))}finally{V.kill();cv.remove()}}
 
 /* ---------- Entrada ---------- */
@@ -63,20 +63,46 @@ const RANK=f=>/arq|arch|estruct|struct|modelo/i.test(f.name)?0:/red|elec|el[eé]
 async function run(files){if(busy||!files.length)return;if(db&&!store){toast('Tu permiso en esta app no deja subir archivos. Pídele al dueño que te haga editor.');return}
   const cad=files.filter(f=>/^(rvt|rfa|rte|dwg)$/.test(ext(f))),odd=files.filter(f=>!/^(ifc|ifczip|dxf|pdf|rvt|rfa|rte|dwg)$/.test(ext(f))&&!IMG.test(ext(f))),L=files.filter(f=>!cad.includes(f)&&!odd.includes(f)).sort((a,b)=>RANK(a)-RANK(b)||b.size-a.size);
   if(!L.length){if(cad.length)help(ext(cad[0])==='dwg'?'dwg':'rvt');else toast('Ese tipo de archivo no se puede abrir. Sube IFC, DXF, PDF o una imagen.');return}
-  busy=true;off=false;const pid=PID,ctx={pid,docs:new Map(Planos.floors().map(d=>{const{id,...x}=d;return[id,JSON.parse(JSON.stringify(x))]})),hit:new Set(),files:{...(meta().files||{})},org:meta().org||null,box:meta().box||null,len:0,notes:[],rooms:0,extra:[],dead:[],was:new Map()};for(const[id,d]of ctx.docs)ctx.was.set(id,JSON.stringify(d));
-  if(!ctx.org&&ctx.docs.size)ctx.org={x:0,y:0,a:0,z0:0};rows=L.map(f=>({f,s:'',p:0}));show();
+  busy=true;off=false;const pid=PID,ctx={pid,docs:new Map([...Planos.floors(),...Planos.others()].map(d=>{const{id,...x}=d;return[id,JSON.parse(JSON.stringify(x))]})),hit:new Set(),files:{...(meta().files||{})},org:meta().org||null,box:meta().box||null,len:0,notes:[],rooms:0,extra:[],dead:[],was:new Map()};for(const[id,d]of ctx.docs)ctx.was.set(id,JSON.stringify(d));
+  if(!ctx.org&&[...ctx.docs.values()].some(d=>d.fl))ctx.org={x:0,y:0,a:0,z0:0};rows=L.map(f=>({f,s:'',p:0}));show();
   try{const Q=rows.slice(),late=new Set();while(Q.length){const row=Q.shift(),x=ext(row.f);row.s='on';show('Abriendo '+row.f.name);
-      try{if(/^ifc/.test(x)){const r=await ifc(row,ctx,!late.has(row)&&![...ctx.docs.values()].some(d=>d.base)&&Q.some(q=>/^ifc/.test(ext(q.f))));if(r.wait){late.add(row);row.s='';Q.push(row);continue}}else if(x==='dxf')await dxf(row,ctx);else await sheet(row,ctx,x);row.s='ok'}
+      try{if(/^ifc/.test(x)){const r=await ifc(row,ctx,!late.has(row)&&![...ctx.docs.values()].some(d=>d.fl&&d.base&&d.lv===undefined)&&Q.some(q=>/^ifc/.test(ext(q.f))));if(r.wait){late.add(row);row.s='';Q.push(row);continue}}else if(x==='dxf')await dxf(row,ctx);else await sheet(row,ctx,x);row.s='ok'}
       catch(e){if(e&&e.cancel||off)throw{cancel:1};row.s='bad';row.e=why2(e);console.error(e);if(e&&e.code==='quota_or_state')break}}
     if(ctx.hit.size){show('Dibujando los pisos');await finish(ctx)}busy=false;done(ctx,cad)}
   catch(e){busy=false;if(e&&e.cancel){$('dImp').close();toast('Cancelaste la subida.')}else{console.error(e);dlg('No se pudo terminar',`<p>${esc(why2(e))}</p>`,'<button type="button" class="go" data-x>Cerrar</button>')}}
   finally{busy=false;if(PID===pid)render()}}
-function done(ctx,cad){const bad=rows.filter(r=>r.s==='bad'),F=[...ctx.docs.values()].filter(d=>!d.deleted),rd=new Set(F.flatMap(d=>d.rd||[])),es=Redes.ESP.filter(e=>rd.has(e.k)&&e.k!=='otras').map(e=>e.n),R=[];
-  if(ctx.hit.size){R.push(['Pisos',F.length]);if(ctx.rooms)R.push(['Cuartos',n0(ctx.rooms)]);if(es.length)R.push(['Especialidades',es.join(', ')]);if(ctx.len>1)R.push(['Tubería y ductos',n0(ctx.len)+' m'])}for(const x of ctx.extra)R.push(x);
+function done(ctx,cad){const bad=rows.filter(r=>r.s==='bad'),F=[...ctx.docs.values()].filter(d=>!d.deleted&&d.fl),rd=new Set(F.flatMap(d=>d.rd||[])),es=Redes.ESP.filter(e=>rd.has(e.k)&&e.k!=='otras').map(e=>e.n),R=[];
+  if(ctx.hit.size){if(F.length)R.push(['Pisos',F.length]);if(ctx.rooms)R.push(['Cuartos',n0(ctx.rooms)]);if(es.length)R.push(['Especialidades',es.join(', ')]);if(ctx.len>1)R.push(['Tubería y ductos',n0(ctx.len)+' m'])}for(const x of ctx.extra)R.push(x);
   const good=R.length>0,err=bad.map(r=>`<p class="err">${esc(r.f.name)}: ${esc(r.e)}</p>`).join('')+(cad.length?`<p>${cad.length===1?'El archivo':'Los archivos'} ${esc(cad.map(f=>f.name).join(', '))} ${cad.length===1?'es cerrado y se exporta':'son cerrados y se exportan'} primero. <button type="button" class="quiet" id="imR" style="padding:0;min-height:44px">Ver cómo</button></p>`:'');
-  dlg(good?(bad.length?'Quedó listo en parte':'Todo listo'):'No se pudo abrir',`${good?`<div class="rl im">${R.map(([a,b])=>`<div><span>${a}</span><span>${esc(b)}</span></div>`).join('')}</div>`:''}${ctx.notes.map(n=>`<p class="mute">${esc(n)}</p>`).join('')}${err}`,`${good?(ctx.hit.size?btn('im3','Ver en 3D'):'')+btn('imV',ctx.go?'Abrir':'Ver los planos','go'):'<button type="button" class="go" data-x>Cerrar</button>'}`);
+  dlg(good?(bad.length?'Quedó listo en parte':'Todo listo'):'No se pudo abrir',`${good?`<div class="rl im">${R.map(([a,b])=>`<div><span>${a}</span><span>${esc(b)}</span></div>`).join('')}</div>`:''}${ctx.notes.map(n=>`<p class="mute">${esc(n)}</p>`).join('')}${err}`,`${good?(ctx.hit.size&&F.length?btn('im3','Ver en 3D'):'')+btn('imV',ctx.go?'Abrir':'Ver los planos','go'):'<button type="button" class="go" data-x>Cerrar</button>'}`);
   if($('imV'))$('imV').onclick=()=>{$('dImp').close();location.hash=ctx.go||'planos'};if($('im3'))$('im3').onclick=()=>{$('dImp').close();location.hash=(Planos.brief().v3||'#planos').slice(1)};if($('imR'))$('imR').onclick=()=>help(ext(cad[0])==='dwg'?'dwg':'rvt')}
-async function dxf(){throw Error('Todavía no se puede abrir este archivo.')}
+
+/* ---------- DXF (AutoCAD): cada planta queda como un piso con muros, puertas y redes que se editan ---------- */
+const mts=v=>(v/1000).toLocaleString('es-CO',{maximumFractionDigits:v<2e4?2:1});
+/* el archivo no deja claro en qué unidad está: se pregunta con la medida, que es lo que uno conoce */
+function ask(row,r){return new Promise((ok,no)=>{const a=r.opts[0].k,L=r.opts.filter(o=>Math.max(o.w,o.d)>900&&Math.max(o.w,o.d)<2e6).slice(0,3);if(L.length<2)return ok(a);const k=r.unit;
+  dlg('¿Cuánto mide en la realidad?',`<p class="mute">${esc(row.f.name)} no dice bien en qué unidad está dibujado. Elige la medida correcta del plano completo.</p><div class="acts2" style="grid-template-columns:1fr;display:grid">${L.map((o,i)=>`<button type="button" data-u="${o.k}" class="${i?'':'go'}">${mts(r.size[0]*o.k/k)} × ${mts(r.size[1]*o.k/k)} m</button>`).join('')}</div>`,btn('imX','Cancelar'));stop=()=>{stop=null;no({cancel:1})};
+  $('imX').onclick=()=>{off=true;if(stop)stop()};for(const b of $('imB').querySelectorAll('[data-u]'))b.onclick=()=>{stop=null;show('Armando el plano');ok(+b.dataset.u)}})}
+async function dxf(row,ctx){const f=row.f,old=Object.keys(ctx.files).find(id=>same(ctx.files[id].n)===same(f.name))||null,fid=old||uid(),mine=new Map();
+  if(old)for(const[id,d]of ctx.docs){if((d.bf===old||(d.mf||[]).includes(old))&&d.lk)mine.set(d.lk,id);strip(d,old,ctx.dead)}
+  const isFl=d=>!d.deleted&&d.fl,rvt=[...ctx.docs.values()].some(d=>isFl(d)&&d.base&&d.lv===undefined),floors=[];
+  for(const[id,d]of ctx.docs){if(!isFl(d))continue;const M=P.Modelo(await Planos.getAll(d),Planos.parse(d.els),null),ws=M.walls().filter(w=>!w.low).map(w=>[...w.a,...w.b]);if(ws.length)floors.push({id,lv:d.lv===undefined?Geo.storey(d.name):d.lv,ws})}
+  const opt={org:ctx.org&&ctx.org.dx?ctx.org:null,floors,unit:0},go=()=>read(f,'dxf',opt,(p,m)=>step(row,p*.9,m));let r=await go();
+  if(!r.sure){const u=ctx.unit||await ask(row,r);ctx.unit=u;if(u!==r.unit){opt.unit=u;r=await go()}}
+  const seen={},put1=async s=>{const id=await save(new Blob([s],{type:'application/json'}),'application/json'),ref='a:'+id;Planos.bases.set(ref,Promise.resolve(P.Base(JSON.parse(s))));if(off)throw{cancel:1};return ref};let k=0,nw=0,nd=0,no=0,nr=0,dup=0;
+  for(const l of r.levels){step(row,90+9*k++/r.levels.length,'Guardando '+l.name);
+    if(l.red){const d=ctx.docs.get(l.into),ref=await put1(l.red);d.mep=[...(d.mep||[]),ref];d.mf=[...(d.mf||d.mep.slice(1).map(()=>null)),fid];d.at=Date.now();ctx.hit.add(l.into);ctx.len+=l.len;nr++;/* solo traía redes: ya quedaron en su piso */if(!l.walls){l.json=l.red=null;continue}}
+    let lk=l.name+'|'+(l.lv===null?'':l.lv);seen[lk]=(seen[lk]||0)+1;if(seen[lk]>1)lk+='#'+seen[lk];const key=mine.get(lk)||uid(),d=ctx.docs.get(key)||{name:l.name,els:{}},taken=[...ctx.docs].some(([id,q])=>id!==key&&isFl(q)&&q.lv===l.lv&&(q.base||Object.values(q.els||{}).some(Boolean)));
+    d.at=Date.now();delete d.deleted;const net=!!l.red,ref=await put1(l.json);l.json=l.red=null;if(l.walls||!l.fl||l.into){d.base=ref;d.bf=fid}else{d.mep=[...(d.mep||[]),ref];d.mf=[...(d.mf||d.mep.slice(1).map(()=>null)),fid]}
+    d.h=l.h;d.lk=lk;d.pl=l.pl;if(l.ne!==null)d.ne=l.ne;if(l.fl&&!l.into&&!rvt&&!taken){d.fl=1;d.lv=l.lv;d.y=l.elev;nw+=l.walls;nd+=(l.cnt.puerta||0)+(l.cnt.ventana||0);if(l.box)ctx.box=ctx.box?[Math.min(ctx.box[0],l.box[0]),Math.min(ctx.box[1],l.box[1]),Math.max(ctx.box[2],l.box[2]),Math.max(ctx.box[3],l.box[3])]:l.box;ctx.len+=l.len}else{delete d.fl;delete d.lv;no++;if(l.fl&&!net)dup++}
+    ctx.docs.set(key,d);ctx.hit.add(key);await pause()}
+  const L=[...ctx.docs.values()].filter(d=>isFl(d)&&d.lv!==undefined),alt=Geo.alts(L.map(d=>d.lv),Object.fromEntries(L.map(d=>[d.lv,d.ne])));for(const d of L)d.y=alt[d.lv];
+  ctx.org=ctx.org||{...r.org,a:0,z0:0,dx:1};ctx.files[fid]={n:f.name,s:f.size,at:Date.now(),t:nw?'arq':nr?'red':'dib'};const add=(n,v)=>{if(!v)return;const e=ctx.extra.find(x=>x[0]===n);e?e[1]+=v:ctx.extra.push([n,v])};add('Muros',nw);add('Puertas y ventanas',nd);add('Otros dibujos',no);
+  if(old)ctx.notes.push(`${nm(f.name)} reemplazó a la versión anterior. Tus cambios se conservan.`);if(nr)ctx.notes.push(`Las redes de ${nm(f.name)} quedaron sobre ${nr===1?'el piso que ya tenías':'los pisos que ya tenías'}.`);
+  if(dup)ctx.notes.push(rvt?`El 3D sigue saliendo de tu modelo de Revit. ${nm(f.name)} quedó en “Otros dibujos”.`:`Ya tenías ese piso, así que ${nm(f.name)} quedó en “Otros dibujos”. Si es otro piso, cámbiale el nombre, por ejemplo a “Piso 2”.`);
+  const odd=Object.entries(r.odd).reduce((s,x)=>s+x[1],0);if(odd)ctx.notes.push(`${n0(odd)} objetos especiales de ${nm(f.name)} no se pudieron leer. En AutoCAD, el comando EXPLODE los convierte en líneas.`)}
+/* si llega un modelo de Revit, manda el modelo: los pisos que venían de un dibujo pasan a “Otros dibujos” */
+function yield1(ctx){let n=0;for(const[id,d]of ctx.docs)if(!d.deleted&&d.fl&&d.lv!==undefined){delete d.fl;delete d.lv;delete d.y;ctx.hit.add(id);n++}if(n)ctx.notes.push(`Ahora el 3D sale del modelo de Revit. ${n===1?'El piso que venía del dibujo quedó':'Los pisos que venían del dibujo quedaron'} en “Otros dibujos”.`)}
 
 /* ---------- PDF e imágenes: cada página queda como lámina ---------- */
 const PJ='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';let pj=null;

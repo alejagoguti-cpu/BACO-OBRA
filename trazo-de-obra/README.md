@@ -5,8 +5,13 @@ Plantilla maestra para proyectos de arquitectura y obra. Cada semana se crea un 
 ## Qué hace
 
 - **Proyectos:** cada uno guarda aparte sus planos, tareas, materiales y fotos. Se borran y se recuperan.
-- **Sube el modelo y listo:** lee el IFC que exporta Revit y arma los pisos, los cuartos, las redes por especialidad, el 3D y la portada. Si arquitectura y redes vienen en archivos separados, los une piso por piso. Una versión nueva del mismo archivo reemplaza a la anterior y conserva los cambios hechos en la app.
-- **Planos con 3D en vivo:** se dibuja en planta (cuartos, muros, puertas, ventanas, muebles, tuberías y puntos) y el 3D cambia al instante.
+- **Sube el archivo y listo.** La app reconoce lo que le llega y arma el proyecto sola:
+  - **Revit (IFC):** pisos, cuartos, redes por especialidad, 3D y portada. Si arquitectura y redes vienen en archivos separados, los une piso por piso.
+  - **AutoCAD (DXF):** separa las plantas que vienen en la misma hoja, saca muros, puertas, ventanas, columnas, muebles, cotas, redes y nombres de cuartos, y levanta el edificio en 3D. Descubre la unidad aunque el archivo la diga mal; si no está claro, pregunta la medida.
+  - **PDF e imágenes:** cada hoja queda como lámina, con su código, nombre, escala y especialidad. Se puede dibujar encima a escala.
+  - Una versión nueva del mismo archivo reemplaza a la anterior y conserva los cambios hechos en la app.
+- **Planos con 3D en vivo:** se dibuja en planta (cuartos, muros, puertas, ventanas, muebles, tuberías y puntos) y el 3D cambia al instante. Lo que viene del archivo se edita igual que lo dibujado.
+- **Descargas:** planos en PDF a escala con rótulo, imagen, y cantidades en Excel.
 - **Tareas y fechas:** actividades, avance y cronograma.
 - **Inventario:** materiales, entradas y salidas.
 - **Historial y fotos** de la obra.

@@ -1,0 +1,16 @@
+/* casa de prueba de dos pisos: saca los contornos de muros como los dibuja un arquitecto */
+import{createRequire}from'module';import fs from'fs';const require=createRequire(import.meta.url),A='/tmp/claude-0/s/563281953466/scratchpad/app/';globalThis.self=globalThis;require(A+'lib/geom.js');const G=require(A+'geo.js');require(A+'redes.js');const P=globalThis.Plano||(require(A+'modelo.js'),globalThis.Plano);await Lib.S.ready;
+const W=(a,b,e=150)=>({k:'muro',a,b,e,h:2600,y:0});
+/* y hacia arriba en el DXF: aquí z=-y */
+const F={
+ 1:{t:'PLANTA PRIMER PISO',w:{a:[0,0,8000,0],b:[8000,0,8000,12000],c:[8000,12000,0,12000],d:[0,12000,0,0],e:[0,4000,8000,4000,120],f:[4500,4000,4500,8000,120],g:[0,8000,8000,8000,120],h:[3000,8000,3000,12000,120],i:[5500,8000,5500,12000,120]},
+  d:[['a',1500,1000,0],['e',2000,900,2],['e',6200,900,1],['g',1500,800,0],['g',3900,700,3],['g',6900,800,2],['f',900,800,0]],v:[['a',5500,2000],['b',2000,1500],['b',6000,1200],['c',1200,1400],['c',6600,1400],['d',2000,2400],['d',6000,600]],
+  r:[['SALA COMEDOR',5600,2500],['COCINA',1500,6200],['ESTUDIO',6200,6400],['ALCOBA 1',1400,10400],['BAÑO',4200,10800],['ALCOBA 2',6800,10400]]},
+ 2:{t:'PLANTA SEGUNDO PISO',w:{a:[0,0,8000,0],b:[8000,0,8000,12000],c:[8000,12000,0,12000],d:[0,12000,0,0],e:[0,5000,8000,5000,120],f:[3500,0,3500,5000,120],g:[0,8500,8000,8500,120],i:[5000,8500,5000,12000,120]},
+  d:[['e',1200,800,0],['e',5000,800,1],['g',2500,800,0],['g',6400,800,2]],v:[['a',1700,1800],['a',5700,2200],['b',6500,1200],['c',2400,1800],['c',6500,1000],['d',6600,1500]],
+  r:[['ALCOBA PRINCIPAL',1700,2700],['ALCOBA 3',5800,2700],['HALL',4000,6800],['ALCOBA 4',2400,10400],['BAÑO',6500,10400]]}};
+const out={};for(const n in F){const f=F[n],els={};for(const k in f.w){const[a,b,c,d,e]=f.w[k];els[k]=W([a,-b],[c,-d],e||150)}f.d.forEach(([w,s,l,g],i)=>els['p'+i]={k:'puerta',w,s,l,y:0,h:2100,f:g});f.v.forEach(([w,s,l],i)=>els['v'+i]={k:'ventana',w,s,l,y:900,h:1300});
+ const M=P.Modelo(null,els,null),C=Lib.Clip,ps=[];for(const w of M.walls())for(const r of M.shape(w.id).fill){const p=[];for(let i=0;i<r.length;i+=2)p.push({X:Math.round(r[i]),Y:Math.round(r[i+1])});if(!C.Clipper.Orientation(p))p.reverse();ps.push(p)}
+ const c=new C.Clipper(),s=new C.Paths();c.AddPaths(ps,C.PolyType.ptSubject,true);c.Execute(C.ClipType.ctUnion,s,C.PolyFillType.pftNonZero,C.PolyFillType.pftNonZero);
+ out[n]={t:f.t,walls:s.map(p=>p.map(q=>[q.X,-q.Y])),rooms:f.r,doors:f.d.map(([w,s,l,g],i)=>{const m=M.wall(w),u=[(m.b[0]-m.a[0]),(m.b[1]-m.a[1])],L=Math.hypot(...u);u[0]/=L;u[1]/=L;const n=[-u[1],u[0]],at=(s,c)=>[m.a[0]+u[0]*s+n[0]*c,-(m.a[1]+u[1]*s+n[1]*c)],sd=g&2?1:-1;const h=g&1?s+l/2:s-l/2,q=g&1?s-l/2:s+l/2,c=sd*m.e/2*0;return{h:at(h,c),q:at(q,c),o:at(h,c+sd*l),l,e:m.e}}),wins:f.v.map(([w,s,l])=>{const m=M.wall(w),u=[(m.b[0]-m.a[0]),(m.b[1]-m.a[1])],L=Math.hypot(...u);u[0]/=L;u[1]/=L;const n=[-u[1],u[0]],at=(s,c)=>[m.a[0]+u[0]*s+n[0]*c,-(m.a[1]+u[1]*s+n[1]*c)];return{a:at(s-l/2,0),b:at(s+l/2,0),e:m.e,l,q:[at(s-l/2,m.e/2),at(s+l/2,m.e/2),at(s+l/2,-m.e/2),at(s-l/2,-m.e/2)]}})}}
+fs.writeFileSync(process.argv[2],JSON.stringify(out));console.log(Object.entries(out).map(([k,v])=>k+': '+v.walls.length+' contornos').join(', '));

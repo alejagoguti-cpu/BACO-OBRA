@@ -203,5 +203,13 @@ G.pack=function(list){
   }
   return{els,p:G.b64(Uint16Array.from(P)),x:G.b64(Uint16Array.from(X)),d:G.b64(Uint16Array.from(Q))};
 };
+/* piso que dice un título: "Planta segundo piso" = 2. 0,9 = planta baja; 98 terraza; 99 cubierta; negativo = sótano */
+const ORD=['primer|1er|1ro|first','segund|2do|2da|second','tercer|3er|3ro|third','cuart|4to|fourth','quint|5to','sext|6to','septim|7mo','octav|8vo','noven|9no','decim|10mo'].map(x=>RegExp('\\b('+x+')'));
+G.flat=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+G.storey=t=>{t=G.flat(t);let m;if(/semi ?sotano/.test(t))return-.5;if(/sotano|basement/.test(t)){m=t.match(/(?:sotano|basement) ?(\d)/);return-(m?+m[1]:1)}if(/mez+anin|altillo|entrepiso/.test(t)&&!/segund|\b2\b/.test(t))return 1.5;if(/planta baja|ground|\bpb\b/.test(t))return.9;if(/planta alta|upper floor/.test(t))return 2;
+  if(m=t.match(/\b(?:piso|nivel|planta|floor|level|pl|p|n) ?(?:no |n |tipo )?0?(\d{1,2})(?!\d)/))return+m[1]||.9;if(m=t.match(/\b(\d{1,2}) ?(?:er|do|da|ro|ra|to|ta|mo|vo|no|st|nd|rd|th|o|a)? ?(?:piso|planta|nivel|floor|level)/))return+m[1];for(let i=0;i<ORD.length;i++)if(ORD[i].test(t)&&/piso|planta|nivel|floor|level/.test(t))return i+1;if(/cubierta|azotea|\btechos?\b|\broof\b/.test(t))return 99;if(/terraza/.test(t))return 98;return null};
+/* altura de cada piso cuando el dibujo no la dice */
+G.STOREY=2720;G.alts=(l,know)=>{const o={},k=know||{},L=[...new Set(l)].sort((a,b)=>a-b),S=G.STOREY,i0=Math.max(0,L.findIndex(n=>n>0)),d=(a,b,t)=>{const v=k[a]==null||k[b]==null?NaN:k[a]-k[b];return v>=1200&&v<=9000*Math.max(1,t)?v:t*S};if(!L.length)return o;
+  o[L[i0]]=L[i0]>=90||L[i0]<2?L[i0]<0?L[i0]*S:0:(L[i0]-1)*S;for(let i=i0+1;i<L.length;i++){const n=L[i],p=L[i-1];o[n]=o[p]+d(n,p,n>=90?1:n-(p<1?n===1?0:1:p))}for(let i=i0-1;i>=0;i--){const n=L[i],p=L[i+1];o[n]=o[p]-d(p,n,(p>0?0:p)-n)}for(const n in o)o[n]=Math.round(o[n]);return o};
 root.Geo=G;if(typeof module!=='undefined')module.exports=G;
 })(typeof self!=='undefined'?self:globalThis);

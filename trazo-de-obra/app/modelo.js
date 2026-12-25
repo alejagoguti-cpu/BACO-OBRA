@@ -7,7 +7,7 @@ const G=root.Geo,Lib=root.Lib||{},CUT=1200,R=Math.round,H=Math.hypot,PI=Math.PI;
 /* ---------- Piezas de base ---------- */
 function Base(j){
   const P=G.u16(j.p||''),X=G.u16(j.x||''),D=G.u16(j.d||''),by=new Map();for(const e of j.els||[])by.set(e.i,e);
-  const B={id:j.id,name:j.name,elev:j.elev||0,h:j.h||3000,mats:j.mats||[],rooms:(j.rooms||[]).filter(r=>j.id!=='h2'||/^\d+$/.test(r[0])),els:j.els||[],by};
+  const B={id:j.id,name:j.name,elev:j.elev||0,h:j.h||3000,mats:j.mats||[],rooms:(j.rooms||[]).filter(r=>j.id!=='h2'||/^\d+$/.test(r[0])),els:j.els||[],by,/* piezas con medidas (muros, puertas…) que trae un dibujo: se editan como las propias */own:j.own||null,flat:!!j.own};
   const lift=(m,r)=>{const[,a,tx,ty,tz]=r,c=Math.cos(a),s=Math.sin(a),v=new Array(m.v.length);for(let i=0;i<v.length;i+=3){const x=m.v[i],z=m.v[i+2];v[i]=x*c-z*s+tx;v[i+1]=m.v[i+1]+ty;v[i+2]=x*s+z*c+tz}return{v,t:m.t}};
   /* dibujo en planta */
   B.rings=e=>{if(e.s===undefined)return{fill:[],line:[]};let i=e.s;const q=e.q||1,x0=e.o[0],z0=e.o[2],rd=()=>{const n=D[i++],o=[];for(let k=0;k<n;k++){const m=D[i++],r=new Array(m*2);for(let g=0;g<m*2;g+=2){r[g]=x0+D[i++]*q;r[g+1]=z0+D[i++]*q}o.push(r)}return o};const fill=rd();return{fill,line:rd()}};
@@ -20,10 +20,11 @@ function Base(j){
 }
 /* Un piso puede venir de varios archivos (arquitectura, eléctrica, hidrosanitaria): aquí quedan como uno solo */
 function union(L){
-  L=L.filter(Boolean);if(L.length<2)return L[0]||null;const by=new Map(),els=[],src=new Map(),m=L.find(b=>b.els.length)||L[0];
+  L=L.filter(Boolean);if(L.length<2)return L[0]||null;const by=new Map(),els=[],src=new Map(),m=L.find(b=>b.els.length||b.own)||L[0];let own=null;
   L.forEach((b,k)=>{const nm=new Map();for(const e of b.els)nm.set(e.i,by.has(e.i)||els.length&&nm.has(e.i)?'v'+k+':'+e.i:e.i);const id=i=>nm.get(i)||i;
-    for(const e of b.els){const i=id(e.i),q=i===e.i&&(!e.h||id(e.h[0])===e.h[0])&&(!e.host||id(e.host)===e.host)&&(!e.ref||id(e.ref[0])===e.ref[0])?e:{...e,i,...(e.h?{h:[id(e.h[0]),e.h[1]]}:{}),...(e.host?{host:id(e.host)}:{}),...(e.ref?{ref:[id(e.ref[0]),...e.ref.slice(1)]}:{})};src.set(q,[b,e]);els.push(q);by.set(i,q)}});
-  return{id:m.id,name:m.name,elev:m.elev,h:m.h,mats:[],rooms:(L.find(b=>b.rooms.length)||m).rooms,els,by,rings:e=>{const q=src.get(e);return q[0].rings(q[1])},mesh:e=>{const q=src.get(e);return q[0].mesh(q[1])},color:e=>{const q=src.get(e);return q[0].color(q[1])},nets:root.Redes?root.Redes.union(L.map(b=>b.nets)):null};
+    for(const e of b.els){const i=id(e.i),q=i===e.i&&(!e.h||id(e.h[0])===e.h[0])&&(!e.host||id(e.host)===e.host)&&(!e.ref||id(e.ref[0])===e.ref[0])?e:{...e,i,...(e.h?{h:[id(e.h[0]),e.h[1]]}:{}),...(e.host?{host:id(e.host)}:{}),...(e.ref?{ref:[id(e.ref[0]),...e.ref.slice(1)]}:{})};src.set(q,[b,e]);els.push(q);by.set(i,q)}
+    if(b.own){own=own||{};const ren=new Map(),n1=i=>ren.get(i)||i;for(const i in b.own)if(i in own||by.has(i))ren.set(i,'v'+k+':'+i);for(const i in b.own)own[n1(i)]=b.own[i].w?{...b.own[i],w:n1(b.own[i].w)}:b.own[i]}});
+  return{id:m.id,name:m.name,elev:m.elev,h:m.h,mats:[],rooms:(L.find(b=>b.rooms.length)||m).rooms,els,by,own,flat:!!m.flat,rings:e=>{const q=src.get(e);return q[0].rings(q[1])},mesh:e=>{const q=src.get(e);return q[0].mesh(q[1])},color:e=>{const q=src.get(e);return q[0].color(q[1])},nets:root.Redes?root.Redes.union(L.map(b=>b.nets)):null};
 }
 
 /* ---------- Muros ---------- */
@@ -107,12 +108,13 @@ function gapParts(w,f,d){
 /* ---------- Modelo ---------- */
 const CLASS={muro:'muro',puerta:'puerta',ventana:'ventana',mueble:'mueble',columna:'columna',texto:'texto',medida:'medida',fondo:'fondo',cuarto:'cuarto',tubo:'tubo',punto:'punto'};
 function Modelo(base,els,lib){
-  const M={base,els:els||{},lib};let J=new Map(),HO=new Map(),PW=[],ALL=null,shp=new Map(),rm=null;
+  /* lo que trae el dibujo queda por debajo de los cambios: al quitar un cambio vuelve a verse lo original */
+  const BO=base&&base.own||null,M={base,els:BO?Object.assign(Object.create(BO),els):els||{},lib};M.given=id=>!!BO&&id in BO;M.mine=id=>Object.prototype.hasOwnProperty.call(M.els,id)?M.els[id]:undefined;let J=new Map(),HO=new Map(),PW=[],ALL=null,shp=new Map(),rm=null;
   const raw=id=>M.els[id],bz=id=>base&&base.by.get(id);
   const Rd=root.Redes,nets=base&&base.nets,net=id=>!!(nets&&nets.by.has(id));M.isNet=net;
   M.item=id=>{const b=bz(id),o=raw(id);if(o===null||o&&o.x)return null;if(!o&&!b&&net(id)){const t=Rd.tube(nets,id);return{...t,id,k:'red',c:'tubo'}}if(!o)return b?{id,b,c:b.c,k:'pieza'}:null;if(o.k)return{...o,id,...(o.k==='medida'?{}:{b}),c:CLASS[o.k]||o.k,...(o.k==='mueble'&&lib&&lib.by.get(o.i)?{c:lib.by.get(o.i).c}:{})};return b?{id,b,c:b.c,k:'pieza',m:o.m}:null};
   M.ids=()=>{const o=[];if(base)for(const e of base.els)if(M.item(e.i))o.push(e.i);for(const id in M.els)if(!bz(id)&&M.item(id))o.push(id);return o};
-  M.own=()=>Object.keys(M.els).filter(id=>!bz(id)&&M.item(id));
+  M.own=()=>{const o=[];for(const id in M.els)if(!bz(id)&&M.item(id))o.push(id);return o};
   /* muro con sus parámetros, venga de donde venga */
   M.wall=id=>{const o=raw(id),b=bz(id);if(o===null||o&&o.x)return null;if(o&&o.k==='muro')return{y:0,o:[],...o,id,base:!!b,own:1};if(b&&b.w&&!(o&&o.m))return{...b.w,id,base:true};return null};
   M.conv=id=>{const w=M.wall(id);if(!w)return null;const b=bz(id);return{k:'muro',a:w.a,b:w.b,e:w.e,h:w.h,y:w.y||0,o:w.o||[],...(w.m?{m:w.m}:b&&base.color(b)?{m:base.color(b)}:{}),...(w.n?{n:w.n}:{})}};
@@ -144,8 +146,8 @@ function Modelo(base,els,lib){
     if(it.k==='puerta'||it.k==='ventana'){const w=M.wall(it.w);if(!w)return null;return gapPlan(w,fr(w),it)}
     if(it.k==='mueble'){const l=lib.by.get(it.i);if(!l)return null;const r=lib.rings(l),f=place(it);return{fill:r.fill.map(x=>ring(x,f)),line:r.line.map(x=>ring(x,f)),top:(it.y||0)+l.d[1]}}
     if(it.k==='columna'){const c=Math.cos(it.r||0),s=Math.sin(it.r||0),f=(x,z)=>[it.p[0]+x*c-z*s,it.p[1]+x*s+z*c],w=it.d[0]/2,d=it.d[1]/2;let r=[];if(it.v==='redonda')for(let i=0;i<32;i++)r.push(...f(w*Math.cos(i*PI/16),w*Math.sin(i*PI/16)));else r=[f(-w,-d),f(w,-d),f(w,d),f(-w,d)].flat();return{fill:[r],line:[]}}
-    if(it.k==='medida'){const f=fr(it),o=it.o||0,A=at(it,f,0,o),B=at(it,f,f.l,o),k=o?Math.sign(o)*90:0,t=70,T=p=>[p[0]-(f.ux+f.nx)*t,p[1]-(f.uz+f.nz)*t,p[0]+(f.ux+f.nx)*t,p[1]+(f.uz+f.nz)*t],l=[[...A,...B],T(A),T(B)];if(o)l.push([...at(it,f,0,Math.sign(o)*60),...at(it,f,0,o+k)],[...at(it,f,f.l,Math.sign(o)*60),...at(it,f,f.l,o+k)]);return{fill:[],line:l,label:{t:(f.l/1000).toFixed(2).replace('.',','),p:at(it,f,f.l/2,o),g:Math.atan2(f.uz,f.ux),up:1}}}
-    if(it.k==='texto'){const z=it.z||250,n=String(it.t||'').split('\n'),w=Math.max(...n.map(x=>x.length))*z*.56/2,h=n.length*z*.62;return{fill:[],line:[[it.p[0]-w,it.p[1]-h,it.p[0]+w,it.p[1]+h]],text:{t:n,p:it.p,z}}}
+    if(it.k==='medida'){const f=fr(it),o=it.o||0,A=at(it,f,0,o),B=at(it,f,f.l,o),k=o?Math.sign(o)*90:0,t=70,T=p=>[p[0]-(f.ux+f.nx)*t,p[1]-(f.uz+f.nz)*t,p[0]+(f.ux+f.nx)*t,p[1]+(f.uz+f.nz)*t],l=[[...A,...B],T(A),T(B)];if(o)l.push([...at(it,f,0,Math.sign(o)*60),...at(it,f,0,o+k)],[...at(it,f,f.l,Math.sign(o)*60),...at(it,f,f.l,o+k)]);return{fill:[],line:l,label:{t:(f.l/1000).toFixed(2).replace('.',','),p:at(it,f,f.l/2,o),g:Math.atan2(f.uz,f.ux),up:1,l:f.l}}}
+    if(it.k==='texto'){const z=it.z||250,n=String(it.t||'').split('\n'),w=Math.max(...n.map(x=>x.length))*z*.56/2,h=n.length*z*.62;const g=it.g||0,c=Math.cos(g),s=Math.sin(g),q=(x,y)=>[it.p[0]+x*c-y*s,it.p[1]+x*s+y*c];return{fill:[],line:[g?[...q(-w,-h),...q(w,-h),...q(w,h),...q(-w,h)]:[it.p[0]-w,it.p[1]-h,it.p[0]+w,it.p[1]+h]],text:{t:n,p:it.p,z,g}}}
     if(it.k==='fondo'){const c=Math.cos(it.r||0),s=Math.sin(it.r||0),f=(x,z)=>[it.p[0]+x*c-z*s,it.p[1]+x*s+z*c];return{fill:[[f(0,0),f(it.w,0),f(it.w,it.h),f(0,it.h)].flat()],line:[],img:it}}
     if(it.k==='cuarto')return{fill:[],line:[],name:it};
     if(it.k==='tubo'||it.k==='red')return{fill:[],line:[it.p.flat()],tube:Rd.wd(it.d),r:it.r,tag:Rd.nom(it.r,it.d)};
@@ -179,7 +181,7 @@ function Modelo(base,els,lib){
     for(const id of M.own()){const o=raw(id);if(o.k==='columna')for(const r of M.shape(id).fill)add(r)}
     if(!P.length)return rm=[];const grow=(ps,d)=>{const o=new C.ClipperOffset(3,2),s=new C.Paths();o.AddPaths(ps,C.JoinType.jtMiter,C.EndType.etClosedPolygon);o.Execute(s,d);return s};
     const U=grow(P,g),out=[];
-    const names=Object.keys(M.els).map(id=>[id,M.els[id]]).filter(([,o])=>o&&o.k==='cuarto');
+    const names=[];for(const id in M.els){const o=M.els[id];if(o&&o.k==='cuarto')names.push([id,o])}
     for(const p of U){if(C.Clipper.Orientation(p))continue;const q=p.slice().reverse(),s=g?grow([q],g):[q];if(!s.length)continue;const f=s.sort((a,b)=>Math.abs(C.Clipper.Area(b))-Math.abs(C.Clipper.Area(a)))[0].flatMap(c=>[c.X,c.Y]),a=Math.abs(G.area(f))/1e6;if(a<.6)continue;
       const r={f,a,id:null,n:'',p:null},bs=base?base.rooms.filter(b=>G.inside(b[2],b[3],f)):[];/* varios espacios en un mismo lugar abierto: cada uno con su nombre y su área */if(bs.length>1){for(const b of bs)out.push({f,a:b[4]||a,id:null,num:b[0],n:b[1],p:[b[2],b[3]],ref:b[4],part:1,w:free(f,[b[2],b[3]])});continue}for(const b of bs){r.num=b[0];r.n=b[1];r.p=[b[2],b[3]];r.ref=b[4]}
       for(const[id,o]of names)if(G.inside(o.p[0],o.p[1],f)){r.id=id;r.n=o.n;r.p=r.p||o.p}
@@ -211,7 +213,7 @@ function Modelo(base,els,lib){
   M.moveGap=(id,ds)=>{const it=M.item(id);if(it.k==='pieza'){const q=slot(it.b),m=it.m||[0,0,0];if(!q)return{};const p={[id]:{m:[R(m[0]+q.f.ux*ds),R(m[1]+q.f.uz*ds),0]}};if(q.i>=0){const c=M.conv(q.w.id),o=c.o[q.i];ds=Math.max(-o[0],Math.min(q.f.l-o[2],ds));p[id]={m:[R(m[0]+q.f.ux*ds),R(m[1]+q.f.uz*ds),0]};c.o=c.o.map((x,i)=>i===q.i?[x[0]+ds,x[1],x[2]+ds,x[3]]:x);p[q.w.id]=c}return p}
     const w=M.wall(it.w),l=fr(w).l;return{[id]:{...raw(id),s:R(Math.max(it.l/2,Math.min(l-it.l/2,it.s+ds)))}}};
   /* Quitar: el muro se lleva lo suyo; al quitar una puerta el muro se cierra */
-  M.remove=ids=>{const p={},del=id=>{if(id in p&&(p[id]===null||p[id]&&p[id].x))return;const b=bz(id);p[id]=b||net(id)?{x:1}:null;const it=M.item(id);if(!it)return;
+  M.remove=ids=>{const p={},del=id=>{if(id in p&&(p[id]===null||p[id]&&p[id].x))return;const b=bz(id);p[id]=b||net(id)||M.given(id)?{x:1}:null;const it=M.item(id);if(!it)return;
       if(it.c==='muro'){for(const h of HO.get(id)||[])del(h);if(base)for(const e of base.els)if((e.h&&e.h[0]===id||e.host===id)&&M.item(e.i))del(e.i)}
       if(b&&b.h&&it.k==='pieza'){const q=slot(b);if(q&&q.i>=0&&!(p[q.w.id]&&(p[q.w.id].x))){const c=p[q.w.id]||M.conv(q.w.id);const o=M.wall(q.w.id).o[q.i];c.o=c.o.filter(x=>x[0]!==o[0]||x[1]!==o[1]);p[q.w.id]=c}}};
     ids.forEach(del);return p};
