@@ -4,7 +4,9 @@ Plantilla maestra para proyectos de arquitectura y obra. Cada semana se crea un 
 
 ## Qué hace
 
-- **Planos con 3D en vivo:** se dibuja en planta (cuartos, muros, puertas, ventanas, muebles) y el 3D cambia al instante.
+- **Proyectos:** cada uno guarda aparte sus planos, tareas, materiales y fotos. Se borran y se recuperan.
+- **Sube el modelo y listo:** lee el IFC que exporta Revit y arma los pisos, los cuartos, las redes por especialidad, el 3D y la portada. Si arquitectura y redes vienen en archivos separados, los une piso por piso. Una versión nueva del mismo archivo reemplaza a la anterior y conserva los cambios hechos en la app.
+- **Planos con 3D en vivo:** se dibuja en planta (cuartos, muros, puertas, ventanas, muebles, tuberías y puntos) y el 3D cambia al instante.
 - **Tareas y fechas:** actividades, avance y cronograma.
 - **Inventario:** materiales, entradas y salidas.
 - **Historial y fotos** de la obra.

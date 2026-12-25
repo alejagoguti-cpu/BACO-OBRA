@@ -1,1 +1,1 @@
-window.Salida={ask(){}};
+window.Salida={ask(){},sync(){}};

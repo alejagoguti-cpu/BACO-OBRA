@@ -1,9 +1,11 @@
-/* prueba del lector en Node: node li.js archivo.ifc carpeta */
+/* prueba del lector en Node: node li.js carpeta archivo.ifc [archivo2.ifc …]. El segundo archivo se acomoda sobre los pisos del primero */
 const fs=require('fs'),path=require('path');globalThis.self=globalThis;
-require('../app/lib/geom.js');require('../app/geo.js');globalThis.Geo=globalThis.Geo||require('../app/geo.js');require('../app/modelo.js');require('../app/lector.js');
+require('../app/lib/geom.js');globalThis.Geo=globalThis.Geo||require('../app/geo.js');require('../app/redes.js');require('../app/modelo.js');require('../app/lector.js');
 const W=require('../ifc/node_modules/web-ifc/web-ifc-api-node.js');
-(async()=>{const f=process.argv[2],out=process.argv[3];await Lib.S.ready;Lib.S.useExperimentalFeatures=true;const api=new W.IfcAPI();await api.Init();const b=new Blob([fs.readFileSync(f)]);b.name=path.basename(f);let pm='';self.onavance=(p,m)=>{pm=m};const t=Date.now();
-const r=await Lector.leer(b,W,api);console.log(path.basename(f),'título:',r.title,'| piezas',r.n,'| fallas',r.skipped,'|',Date.now()-t,'ms | memoria',(process.memoryUsage().rss/1e6|0)+' MB');fs.mkdirSync(out,{recursive:true});
-for(const[i,l]of r.levels.entries()){console.log(' ',l.name,'elev',l.elev,'h',l.h,'n',l.n,JSON.stringify(l.cnt),'editables',l.walls,'cuartos',l.rooms,'redes',l.nets,(l.json.length/1e6).toFixed(2)+' MB');fs.writeFileSync(out+'/'+i+'.json',l.json);
- const B=Plano.Base(JSON.parse(l.json)),M=Plano.Modelo(B,{},null);const rm=M.rooms();console.log('     cuartos cerrados',rm.length,rm.slice(0,12).map(x=>(x.num||'')+' '+x.a.toFixed(1)+(x.ref?'('+x.ref+')':'')).join(', '));let tr=0,rf=0;for(const e of B.els){tr+=e.t?e.t[1]/3:0;if(e.ref)rf++}console.log('     triángulos',tr,'repetidas',rf,'puertas con giro',B.els.filter(e=>e.sw).length,'/',B.els.filter(e=>e.c==='puerta').length,'con muro',B.els.filter(e=>e.c==='puerta'&&e.h).length)}
+(async()=>{const[out,...files]=process.argv.slice(2);await Lib.S.ready;Lib.S.useExperimentalFeatures=true;const api=new W.IfcAPI();await api.Init();api.SetLogLevel(6);fs.mkdirSync(out,{recursive:true});let org=null,floors=[],box=null;
+for(const[k,f]of files.entries()){const b=new Blob([fs.readFileSync(f)]);b.name=path.basename(f);self.onavance=()=>{};const t=Date.now(),r=await Lector.leer(b,W,api,{org,floors,box});
+console.log(path.basename(f),'| título:',r.title,'| muros',r.walls,'| piezas',r.n,'| fallas',r.skipped,'|',Date.now()-t,'ms |',(process.memoryUsage().rss/1e6|0)+' MB | origen',JSON.stringify(r.org),'movido',r.moved);org=org||r.org;
+for(const[i,l]of r.levels.entries()){if(!l.key){l.key='p'+k+'_'+i;floors.push({id:l.key,name:l.name,elev:l.elev})}if(l.box)box=box?[Math.min(box[0],l.box[0]),Math.min(box[1],l.box[1]),Math.max(box[2],l.box[2]),Math.max(box[3],l.box[3])]:l.box;
+ const B=Plano.Base(JSON.parse(l.json)),M=Plano.Modelo(B,{},null),rm=M.rooms();fs.writeFileSync(out+'/'+l.key+(k?'.r'+k:'')+'.json',l.json);
+ console.log('  ',l.key,l.name,'elev',l.elev,'h',l.h,'n',l.n,JSON.stringify(l.cnt),'editables',l.walls,'espacios',l.rooms,'cerrados',rm.length,'| redes',JSON.stringify(l.nets),l.len.toFixed(0)+' m |',(l.json.length/1e6).toFixed(2)+' MB | puertas con muro',B.els.filter(e=>e.c==='puerta'&&e.h).length+'/'+B.els.filter(e=>e.c==='puerta').length)}}
 process.exit(0)})().catch(e=>{console.log('FALLO',e);process.exit(1)});

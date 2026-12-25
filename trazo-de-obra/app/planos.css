@@ -69,3 +69,8 @@
 .cards{grid-template-columns:1fr 1fr}.up2 button{padding:16px;font-size:17px;min-height:112px}
 .v3 .fl{bottom:calc(12px + env(safe-area-inset-bottom))}.v3 .fl .only{display:inline-block!important}
 }
+.seg i{display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--c);margin-right:8px}.seg button{white-space:nowrap}
+.card .no-img{display:grid;place-items:center;padding:0}.card .no-img svg{width:46%}.card .chip{padding:2px 9px;font-size:13px;margin-left:8px;background:var(--bg);vertical-align:2px}
+.cards.pr{grid-template-columns:repeat(auto-fill,minmax(280px,1fr));margin-top:0;gap:14px}.pr .card{background:var(--card);border-radius:24px}.pr .card img,.pr .card .no-img{border:0;border-radius:0;aspect-ratio:16/10;object-fit:cover;background:#f6f8fc}.pr .card>span:last-child{padding:16px 20px 18px;font-size:19px;letter-spacing:-.02em}.pr .card:hover{outline:2px solid var(--blue);filter:none}
+@media(max-width:900px){.cards.pr{grid-template-columns:1fr}#plE{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-right:-20px;padding-right:20px}}
+.im{margin:0}.im span:first-child{white-space:nowrap}.im span:last-child{white-space:normal!important;text-align:right;color:var(--ink)!important}

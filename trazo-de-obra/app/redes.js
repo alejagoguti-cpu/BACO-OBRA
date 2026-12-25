@@ -79,7 +79,7 @@ function meshPoint(o,h){const m=mesh(),f=frame(o),y=o.y||0,B=(...a)=>block(m,f,.
 
 /* ---------- Redes que vienen del modelo ---------- cada tubo queda suelto, con su nombre (~ID de Revit, o ~red.número) */
 function decode(cats){const N={cats:{},by:new Map()};for(const k in cats||{}){const c=cats[k];let S;if(c.S)S=new Int32Array(G.u16(c.S).buffer);else{const L=G.u16(c.L||''),I=new Int16Array(L.buffer);S=new Int32Array(L.length);for(let i=0;i<L.length;i++)S[i]=i%7===6?L[i]:i%7%3===1?I[i]:I[i]*2}
-    add(N,k,S,Array.from({length:S.length/7},(_,i)=>c.i&&c.i[i]?String(c.i[i]):k+'.'+i),c.n||0,c.m?[{o:c.m.o,p:G.u16(c.m.p),x:G.u16(c.m.x)}]:[])}return Object.keys(N.cats).length?N:null}
+    add(N,k,S,Array.from({length:S.length/7},(_,i)=>c.i&&c.i[i]?String(c.i[i]):k+'.'+i),c.n||0,c.m?[{o:c.m.o,q:c.m.q||1,p:G.u16(c.m.p),x:G.u16(c.m.x)}]:[])}return Object.keys(N.cats).length?N:null}
 function add(N,k,S,ids,n,ms){const c=N.cats[k]||(N.cats[k]={n:0,S:new Int32Array(0),id:[],ms:[]}),q=new Int32Array(c.S.length+S.length);q.set(c.S);q.set(S,c.S.length);for(const x of ids){let i='~'+String(x).replace(/^~/,'');while(N.by.has(i))i+='_';N.by.set(i,[k,c.id.length]);c.id.push(i)}c.S=q;c.n+=n;c.ms.push(...ms)}
 /* une las redes de varios archivos en un mismo piso */
 function union(L){L=L.filter(Boolean);if(L.length<2)return L[0]||null;const N={cats:{},by:new Map()};for(const n of L)for(const k in n.cats){const c=n.cats[k];add(N,k,c.S,c.id,c.n,c.ms)}return N}
