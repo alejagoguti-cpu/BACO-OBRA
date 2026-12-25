@@ -7,6 +7,7 @@ Plantilla maestra para proyectos de arquitectura y obra. Cada semana se crea un 
 - **Proyectos:** cada uno guarda aparte sus planos, tareas, materiales y fotos. Se borran y se recuperan.
 - **Sube el archivo y listo.** La app reconoce lo que le llega y arma el proyecto sola:
   - **Revit (IFC):** pisos, cuartos, redes por especialidad, 3D y portada. Si arquitectura y redes vienen en archivos separados, los une piso por piso.
+  - **Revit directo (.rvt), en prueba:** abre archivos de hasta 400 MB sin exportarlos antes, con un lector libre que no es de Autodesk. Lo probé con una muestra pequeña de Revit 2023; las demás versiones están sin probar. Si algo llega incompleto, el IFC del mismo modelo lo reemplaza.
   - **AutoCAD (DXF):** separa las plantas que vienen en la misma hoja, saca muros, puertas, ventanas, ventanales, columnas, muebles, cotas, redes y nombres de cuartos, y levanta el edificio en 3D. Descubre la unidad aunque el archivo la diga mal; si no está claro, pregunta la medida.
   - **PDF e imágenes:** cada hoja queda como lámina, con su código, nombre, escala y especialidad. Se puede dibujar encima a escala.
   - Una versión nueva del mismo archivo ("Casa v2", "Casa rev B") reemplaza a la anterior: cada plano cae sobre el que ya estaba, aunque el dibujo venga corrido o con otro título, y conserva los cambios hechos en la app. Si un cambio quedó sobre un muro que ya no viene, lo avisa.

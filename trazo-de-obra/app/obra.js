@@ -185,7 +185,7 @@ async function purge(id){const ids=new Set(),docs=[],add=x=>{if(typeof x==='stri
 
 /* proyecto nuevo: un archivo y un nombre bastan. La misma ventana crea el plan de tareas de un proyecto que no lo tiene */
 let nwL=[],nwP=false;
-const can0=()=>known||(toast('Espera un momento, estamos cargando tus proyectos.'),false),size=n=>n>1e6?(n/1e6).toFixed(n<1e7?1:0).replace('.',',')+' MB':Math.max(1,Math.round(n/1e3))+' KB';
+const can0=()=>known||(toast('Espera un momento, estamos cargando tus proyectos.'),false),size=n=>n>=1e9?(n/1e9).toFixed(1).replace('.',',')+' GB':n>1e6?(n/1e6).toFixed(n<1e7?1:0).replace('.',',')+' MB':Math.max(1,Math.round(n/1e3))+' KB';
 const drawNew=()=>{$('nwL').innerHTML=nwL.map((f,i)=>`<div class="fl1"><span>${esc(f.name)} <span class="mute">${size(f.size)}</span></span><button type="button" data-nf="${i}">Quitar</button></div>`).join('');$('nwL').querySelectorAll('[data-nf]').forEach(b=>b.onclick=()=>{nwL.splice(+b.dataset.nf,1);drawNew()})};
 function askNew(plan){nwP=plan;nwL=[];drawNew();$('nwH').textContent=plan?'Plan de tareas':'Proyecto nuevo';$('nwU').hidden=plan||!!db&&!store;$('nwN').parentNode.hidden=plan;$('nwN').required=!plan;$('nwN').value='';$('nwS').value=iso(Date.now());$('nwD').open=plan;$('nwB').textContent=plan?'Crear plan':'Crear proyecto';$('dNew').showModal()}
 $('prN').onclick=()=>{if(can0())askNew(false)};$('mkT').onclick=()=>{if(can())askNew(true)};

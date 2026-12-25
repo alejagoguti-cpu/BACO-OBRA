@@ -192,7 +192,7 @@ dialog{margin:auto auto 10px;padding:22px}.act{flex-direction:column-reverse}.ac
 
 <dialog id="dNew" aria-labelledby="nwH"><form id="fNew">
   <h2 id="nwH">Proyecto nuevo</h2>
-  <div id="nwU"><input class="file" type="file" id="nwF" accept=".ifc,.ifczip,.rvt,.dxf,.dwg,.pdf,image/*" multiple><label class="pick" for="nwF">Elegir el modelo o los planos<small>Revit (IFC), DXF, PDF o imágenes. Puedes elegir varios a la vez: arquitectura y redes.</small></label><div id="nwL"></div></div>
+  <div id="nwU"><input class="file" type="file" id="nwF" accept=".ifc,.ifczip,.rvt,.dxf,.dwg,.pdf,image/*" multiple><label class="pick" for="nwF">Elegir el modelo o los planos<small>Revit, IFC, DXF, PDF o imágenes. Puedes elegir varios a la vez: arquitectura y redes.</small></label><div id="nwL"></div></div>
   <label class="f">Nombre del proyecto<input id="nwN" required autocomplete="off" placeholder="Ejemplo: Casa Los Robles"></label>
   <details id="nwD"><summary style="font-size:16px">Fechas de la obra</summary><p class="mute" style="margin:6px 0 12px;font-size:15px">Con esto te dejamos un plan de tareas inicial. Luego lo cambias.</p><div class="two"><label class="f">Empieza<input type="date" id="nwS" required></label><label class="f">Dura (meses)<input type="number" id="nwM" min="1" max="120" value="10" required></label></div></details>
   <div class="act"><button type="button" data-x>Cancelar</button><button class="go" id="nwB">Crear proyecto</button></div></form></dialog>

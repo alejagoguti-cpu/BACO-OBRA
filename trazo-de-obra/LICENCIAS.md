@@ -5,11 +5,14 @@
 | three.js r128 | Vista 3D (se carga de cdnjs) | MIT | https://github.com/mrdoob/three.js |
 | pdf.js 3.11 | Abrir planos en PDF (se carga de cdnjs) | Apache-2.0 | https://github.com/mozilla/pdf.js |
 | web-ifc 0.0.68 | Leer archivos IFC de Revit | MPL-2.0 | https://github.com/ThatOpen/engine_web-ifc |
+| rvt-rs 0.31.0 | Leer archivos .rvt de Revit | Apache-2.0 | https://github.com/DrunkOnJava/rvt-rs |
 | earcut | Rellenar contornos en 3D | ISC | https://github.com/mapbox/earcut |
 | clipper-lib | Unir y recortar muros | BSL-1.0 | https://sourceforge.net/projects/jsclipper/ |
 | meshoptimizer | Aligerar piezas 3D | MIT | https://github.com/zeux/meshoptimizer |
 
 web-ifc va sin cambios; el texto de su licencia está en https://www.mozilla.org/MPL/2.0/.
+
+rvt-rs va compilado tal como lo publican sus autores (`app/lib/rvt.wasm`). Lo que cambia es el puente de JavaScript, `app/lib/rvt.js`, reescrito para que corra en un hilo aparte. Su licencia y sus avisos van completos en `app/lib/rvt-LICENSE.txt` y `app/lib/rvt-NOTICE.txt`. No tiene relación con Autodesk; “Revit” es marca de Autodesk, Inc.
 
 ## earcut
 
