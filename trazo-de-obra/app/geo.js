@@ -203,6 +203,21 @@ G.pack=function(list){
   }
   return{els,p:G.b64(Uint16Array.from(P)),x:G.b64(Uint16Array.from(X)),d:G.b64(Uint16Array.from(Q))};
 };
+/* Una versión nueva sobre la anterior: filas [x,z,y de la vieja, x,z,y de la nueva] de las mismas piezas → cuánto girar y correr la nueva.
+   Manda la mayoría, así que lo que de verdad cambió de sitio no estorba. null = no se parecen */
+G.align=function(P){const n=P.length;if(n<4)return null;const H=Math.hypot,med=l=>l.sort((a,b)=>a-b)[l.length>>1],up=I=>med(I.map(p=>p[2]-p[5])),zero=P.filter(p=>H(p[0]-p[3],p[1]-p[4])<=3);
+  if(zero.length>=Math.max(4,n*.3))return{a:0,c:[0,0],t:[0,0],dy:up(zero),k:zero.length,n};
+  const st=Math.max(1,n/90),S=[];for(let i=0;i<n;i+=st)S.push(P[Math.floor(i)]);
+  /* giro: el que más parejas de piezas repiten */
+  const A=[];for(let i=0;i<S.length;i++)for(let j=i+1;j<S.length;j++){const p=S[i],q=S[j],u=[q[0]-p[0],q[1]-p[1]],v=[q[3]-p[3],q[4]-p[4]],l=H(...u);if(l<2000||Math.abs(l-H(...v))>25)continue;let a=Math.atan2(u[1],u[0])-Math.atan2(v[1],v[0]);a=Math.atan2(Math.sin(a),Math.cos(a));A.push([a,l])}
+  if(A.length<3)return null;A.sort((a,b)=>a[0]-b[0]);const Q=[...A,...A.map(([a,l])=>[a+2*Math.PI,l])],W=.002;let j=0,w=0,bw=0,a0=0,s=0;for(let i=0;i<Q.length;i++){w+=Q[i][1];s+=Q[i][0]*Q[i][1];while(Q[i][0]-Q[j][0]>W){w-=Q[j][1];s-=Q[j][0]*Q[j][1];j++}if(w>bw){bw=w;a0=s/w}}
+  /* traslado: lo mismo, alrededor del centro */
+  let c=[0,0],t=[0,0],a=a0;for(const p of P){c[0]+=p[3]/n;c[1]+=p[4]/n}const go=(p,a,c,t)=>{const x=p[3]-c[0],z=p[4]-c[1],k=Math.cos(a),q=Math.sin(a);return[x*k-z*q+t[0],x*q+z*k+t[1]]};
+  let best=0;for(const p of S){const g=go(p,a,c,[0,0]),u=[p[0]-g[0],p[1]-g[1]];let k=0;for(const q of S){const h=go(q,a,c,u);if(H(h[0]-q[0],h[1]-q[1])<90)k++}if(k>best){best=k;t=u}}
+  let I=[];for(const tol of[90,40,20]){I=P.filter(p=>{const g=go(p,a,c,t);return H(g[0]-p[0],g[1]-p[1])<tol});if(I.length<4)return null;const m=[0,0,0,0];for(const p of I)[0,1,3,4].forEach((k,i)=>m[i]+=p[k]/I.length);let sx=0,sy=0;for(const p of I){const x=p[3]-m[2],z=p[4]-m[3],X=p[0]-m[0],Z=p[1]-m[1];sx+=x*X+z*Z;sy+=x*Z-z*X}a=Math.atan2(sy,sx);c=[m[2],m[3]];t=[m[0],m[1]]}
+  return I.length>=Math.max(4,n*.3)?{a,c,t,dy:up(I),k:I.length,n}:null};
+/* ese movimiento, pasado al origen del archivo (metros, x = este, y = norte) */
+G.reorg=function(o,m){const a=(o.a||0)+m.a,k=Math.cos(m.a),q=Math.sin(m.a),dx=(m.c[0]*k-m.c[1]*q-m.t[0])/1000,dn=-(m.c[0]*q+m.c[1]*k-m.t[1])/1000,c=Math.cos(a),s=Math.sin(a);return{x:o.x+dx*c-dn*s,y:o.y+dx*s+dn*c,a,z0:o.z0-m.dy/1000}};
 /* piso que dice un título: "Planta segundo piso" = 2. 0,9 = planta baja; 98 terraza; 99 cubierta; negativo = sótano */
 const ORD=['primer|1er|1ro|first','segund|2do|2da|second','tercer|3er|3ro|third','cuart|4to|fourth','quint|5to','sext|6to','septim|7mo','octav|8vo','noven|9no','decim|10mo'].map(x=>RegExp('\\b('+x+')'));
 G.flat=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();

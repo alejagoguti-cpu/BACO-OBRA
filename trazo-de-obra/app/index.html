@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Trazo de obra</title>
-<meta name="claude:search" content="App maestra de arquitectura y obra, con varios proyectos. En cada uno se sube el modelo de Revit (IFC), DXF, PDF o imágenes y la app arma los pisos, las especialidades (eléctrica, agua fría, agua caliente, sanitaria, incendio, aire), el 3D, las láminas y las cantidades. Los planos se dibujan en planta y se ven en 3D al instante. También lleva las tareas con sus fechas, el inventario de materiales, el historial y las fotos.">
+<meta name="claude:search" content="App maestra de arquitectura y obra, con varios proyectos. En cada uno se sube el modelo de Revit, IFC, DXF, PDF o imágenes y la app arma los pisos, las especialidades (eléctrica, agua fría, agua caliente, sanitaria, incendio, aire), el 3D, las láminas y las cantidades. Los planos se dibujan en planta y se ven en 3D al instante. También lleva las tareas con sus fechas, el inventario de materiales, el historial y las fotos.">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -134,7 +134,7 @@ dialog{margin:auto auto 10px;padding:22px}.act{flex-direction:column-reverse}.ac
 <section id="planos" class="stack">
   <div class="t"><div class="head"><h1>Planos</h1><div class="hb"><button id="plNew">Plano nuevo</button><button class="go" id="plUp">Subir archivo</button></div></div><p class="mute" id="plS"></p>
     <input class="file" type="file" id="plF" accept=".ifc,.ifczip,.rvt,.dxf,.dwg,.pdf,image/*" multiple tabindex="-1" aria-label="Elegir archivos">
-    <div id="plZ" class="up2"><button class="go" data-up1>Subir el modelo<small>Revit (IFC), DXF, PDF o imagen</small></button><button data-new1>Dibujar desde cero<small>Empieza con un cuarto y sigue</small></button></div>
+    <div id="plZ" class="up2"><button class="go" data-up1>Subir el modelo<small>Revit, IFC, DXF, PDF o imagen</small></button><button data-new1>Dibujar desde cero<small>Empieza con un cuarto y sigue</small></button></div>
     <div class="seg" id="plE" role="group" aria-label="Especialidad"></div><div class="cards" id="plM"></div><button id="plD" hidden>Descargar los planos en PDF</button></div>
   <div class="t" id="plMineT" hidden><h2>Otros planos</h2><div class="cards" id="plMine"></div><button id="plMineA" class="quiet" hidden></button></div>
   <div class="t" id="plSh" hidden><h2>Láminas</h2><p class="mute" style="margin-top:4px" id="shT"></p><div class="seg" id="shG" role="group" aria-label="Tipo de lámina"></div><div class="cards" id="shL"></div><button id="shM" class="quiet" hidden></button></div>

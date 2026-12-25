@@ -1,0 +1,5 @@
+/* cambia el punto de origen de un IFC, como hace Revit con las coordenadas compartidas: node sitio.js entra.ifc sale.ifc x y z grados (en la unidad del archivo) */
+const fs=require('fs');module.exports=(a,b,x,y,z,g)=>{let s=fs.readFileSync(a,'latin1');const site=/=\s*IFCSITE\('[^']*',(?:#\d+|\$),(?:'(?:[^']|'')*'|\$),(?:'(?:[^']|'')*'|\$),(?:'(?:[^']|'')*'|\$),#(\d+)/.exec(s);if(!site)throw Error('sin sitio');
+  const lp=RegExp('(#'+site[1]+'\\s*=\\s*IFCLOCALPLACEMENT\\(\\$,)#(\\d+)\\)').exec(s),r=g*Math.PI/180,n=v=>{const t=String(+v.toFixed(9));return/[.e]/.test(t)?t:t+'.'};s=s.replace(lp[0],()=>lp[1]+'#99000004)');
+  const add=`#99000001=IFCCARTESIANPOINT((${n(x)},${n(y)},${n(z)}));\n#99000002=IFCDIRECTION((0.,0.,1.));\n#99000003=IFCDIRECTION((${n(Math.cos(r))},${n(Math.sin(r))},0.));\n#99000004=IFCAXIS2PLACEMENT3D(#99000001,#99000002,#99000003);\n`,i=s.lastIndexOf('ENDSEC;');fs.writeFileSync(b,s.slice(0,i)+add+s.slice(i),'latin1');return b};
+if(require.main===module){const[a,b,...v]=process.argv.slice(2);module.exports(a,b,...v.map(Number))}

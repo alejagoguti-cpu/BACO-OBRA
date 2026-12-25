@@ -45,8 +45,10 @@ function tube(q){const k=q.v.length/3;if(k<6)return null;let cx=0,cy=0,cz=0;for(
   return s1-s0>r*2.4&&r<700?[cx+a[0]*s0,cy+a[1]*s0,cz+a[2]*s0,cx+a[0]*s1,cy+a[1]*s1,cz+a[2]*s1,r*2].map(R):null}
 
 /* ---------- Lectura ---------- */
-/* opt.org: origen del proyecto, para que arquitectura y redes queden en su sitio. opt.floors: pisos que ya existen {id,name,elev}.
-   opt.box: lo que ya ocupa el edificio en planta. opt.wait: si el archivo no trae muros, avisa sin leerlo */
+/* opt.org: origen del proyecto, para que arquitectura y redes queden en su sitio. opt.own: medir desde el origen interno del propio archivo
+   (un .rvt siempre queda así; un IFC dice en su sitio dónde queda ese punto). opt.fix: opt.org ya es exacto, no se busca más.
+   opt.floors: pisos que ya existen {id,name,elev}. opt.box: lo que ya ocupa el edificio en planta. opt.solo: si trae muros, no se acomoda a lo que había.
+   opt.wait: si el archivo no trae muros, avisa sin leerlo */
 async function leer(file,W,api,opt){opt=opt||{};
   say(1,'Abriendo el archivo');if(/zip$/i.test(file.name||''))file=await unzip(file);
   const head=await file.slice(0,2000).text();if(!/ISO-10303-21/.test(head))throw Error('Este archivo no es un IFC válido. Vuelve a exportarlo desde Revit.');
@@ -65,7 +67,7 @@ async function leer(file,W,api,opt){opt=opt||{};
   const NIV=[];for(const id of ids('IFCBUILDINGSTOREY')){const s=line(id);if(!s)continue;const p=place(val(s.ObjectPlacement));NIV.push({id,name:txt(s.LongName)||txt(s.Name)||'Piso',alt:txt(s.Name),z:p.z,elev:(+val(s.Elevation)||0)*U,p})}
   if(NIV.length>1&&NIV.every(n=>Math.abs(n.z-NIV[0].z)<.01)&&NIV.some(n=>Math.abs(n.elev-NIV[0].elev)>.5))for(const n of NIV)n.z+=n.elev;
   if(!NIV.length)NIV.push({id:0,name:'Piso 1',z:null,elev:0,p:{x:0,y:0,z:0,a:0}});NIV.sort((a,b)=>a.z-b.z);
-  const O0=NIV[0].p,O=opt.org?{x:opt.org.x,y:opt.org.y,a:opt.org.a}:{x:O0.x,y:O0.y,a:O0.a},cO=Math.cos(O.a),sO=Math.sin(O.a);
+  const O0=NIV[0].p,own0=!opt.fix&&(!opt.org||!!opt.own),O={},box=opt.solo&&walls?null:opt.box;let cO=1,sO=0,dz0=0;const from=F=>{O.x=F.x;O.y=F.y;O.a=F.a||0;cO=Math.cos(O.a);sO=Math.sin(O.a)};from(own0?O0:opt.org);
   let title='';for(const id of ids('IFCPROJECT')){const p=line(id);title=txt(p&&p.LongName)||txt(p&&p.Name)}
   /* a qué piso, muro y conjunto pertenece cada pieza */
   const home=new Map(),par=new Map(),host=new Map(),sys=new Map(),NI=new Map(NIV.map((n,i)=>[n.id,i]));
@@ -102,17 +104,21 @@ async function leer(file,W,api,opt){opt=opt||{};
     const e1=c==='red'?{id,c,k:netOf(ty,(sys.get(id)||'')+' '+all),lv,v,t,tag}:{id,c,ty,fam:fam.trim(),typ:typ.trim(),nm,tag,lv,col,v,t,key,M:key?M0:null,host:host.get(id)||0,cw:PT==='IFCCURTAINWALL'?P:ty==='IFCCURTAINWALL'?id:0,p:P};got++;
     if(BUF){BUF.push(e1);if(BUF.length>=400&&NIV[0].z!==null)start()}else place1(e1)};
   /* ---------- Pisos ---------- */
-  let L=[],LV=[];const done=new Map(),Z0=()=>opt.org?opt.org.z0:NIV.reduce((a,b)=>Math.abs(b.elev)<Math.abs(a.elev)-.01?b:a).z;
+  let L=[],LV=[];const done=new Map(),Z0=()=>dz0+(own0?NIV.reduce((a,b)=>Math.abs(b.elev)<Math.abs(a.elev)-.01?b:a).z:opt.org.z0);
   function start(){const Q=BUF;BUF=null;
     if(NIV[0].z===null){let y=1/0;for(const e of Q)for(let i=1;i<e.v.length;i+=3)y=Math.min(y,e.v[i]);NIV[0].z=isFinite(y)?y/1000:0}
     /* centro de lo leído: si el modelo está lejos del origen, se acerca; si no cae sobre el edificio que ya existe, se alinea */
-    const mid1=()=>{const X=[],Y=[];for(const e of Q){const b=G.box(e.v);X.push((b[0][0]+b[1][0])/2);Y.push((b[0][2]+b[1][2])/2)}const h=l=>l.sort((a,b)=>a-b)[l.length>>1]||0;return[h(X),h(Y)]},move=(dx,dz)=>{O.x+=(dx*cO+dz*sO)/1000;O.y+=(dx*sO-dz*cO)/1000;for(const e of Q)for(let i=0;i<e.v.length;i+=3){e.v[i]-=dx;e.v[i+2]-=dz}};
-    let c=mid1();if(!opt.org){if(H(c[0],c[1])>150000)move(c[0],c[1])}
-    else if(opt.box){const b=opt.box,w=Math.max(4000,(b[2]-b[0])*.12),d=Math.max(4000,(b[3]-b[1])*.12),inn=p=>p[0]>b[0]-w&&p[0]<b[2]+w&&p[1]>b[1]-d&&p[1]<b[3]+d;if(!inn(c)){const x=O0.x-O.x,y=O0.y-O.y,t=[(x*cO+y*sO)*1000,-(-x*sO+y*cO)*1000];if(inn([c[0]-t[0],c[1]-t[1]])){move(t[0],t[1]);moved=1}else{move(c[0]-(b[0]+b[2])/2,c[1]-(b[1]+b[3])/2);moved=2}}}
+    const mid1=()=>{const X=[],Y=[];for(const e of Q){const b=G.box(e.v);X.push((b[0][0]+b[1][0])/2);Y.push((b[0][2]+b[1][2])/2)}const h=l=>l.sort((a,b)=>a-b)[l.length>>1]||0;return[h(X),h(Y)]},move=(dx,dz)=>{O.x+=(dx*cO+dz*sO)/1000;O.y+=(dx*sO-dz*cO)/1000;for(const e of Q)for(let i=0;i<e.v.length;i+=3){e.v[i]-=dx;e.v[i+2]-=dz}},
+      /* lo ya leído, visto desde otro origen */to=F=>{const c=Math.cos(F.a||0),s=Math.sin(F.a||0);for(const e of Q)for(let i=0;i<e.v.length;i+=3){const x=e.v[i],z=e.v[i+2],a=(x*cO+z*sO)/1000+O.x-F.x,b=(x*sO-z*cO)/1000+O.y-F.y;e.v[i]=(a*c+b*s)*1000;e.v[i+2]=-(-a*s+b*c)*1000}from(F)};
+    let c=mid1();if(opt.fix);else if(!box){if(own0&&H(c[0],c[1])>150000)move(c[0],c[1])}
+    else{const b=box,w=Math.max(4000,(b[2]-b[0])*.12),d=Math.max(4000,(b[3]-b[1])*.12),inn=p=>p[0]>b[0]-w&&p[0]<b[2]+w&&p[1]>b[1]-d&&p[1]<b[3]+d;if(!inn(c)){const F=own0?opt.org:O0;if(F){to(F);c=mid1();moved=1}if(!inn(c)){move(c[0]-(b[0]+b[2])/2,c[1]-(b[1]+b[3])/2);moved=2}}}
     levels();for(const e of Q)place1(e)}
   let moved=0;
   /* los pisos salen de los niveles del archivo. Niveles casi a la misma altura son uno solo; los que ya existen en el proyecto se respetan */
-  function levels(){const z0=Z0(),cn=new Array(NIV.length).fill(0);for(const[id]of home){const i=level(id);if(i>=0)cn[i]++}
+  function levels(){let z0=Z0();
+    /* mismos nombres, otra altura de referencia (por ejemplo, metros sobre el mar): se bajan todos juntos */
+    if(!opt.fix&&(opt.floors||[]).length){const D=[];for(const l of NIV){const f=opt.floors.find(f=>flat(f.name)===flat(l.name));if(f)D.push(f.elev-(l.z-z0)*1000)}D.sort((a,b)=>a-b);const m=D[D.length>>1];if(D.length&&Math.abs(m)>(own0?20:1600)&&D.filter(d=>Math.abs(d-m)<20).length>=Math.max(own0?1:2,D.length*.6)){dz0=-m/1000;z0=Z0()}}
+    const cn=new Array(NIV.length).fill(0);for(const[id]of home){const i=level(id);if(i>=0)cn[i]++}
     const F=(opt.floors||[]).map(f=>({key:f.id,name:f.name,e:f.elev})),own=NIV.map((l,i)=>({name:l.name,e:R((l.z-z0)*1000),n:cn[i],i}));LV=new Array(NIV.length).fill(null);
     if(F.length){const lo=Math.min(...F.map(f=>f.e)),hi=Math.max(...F.map(f=>f.e));for(const l of own){let q=F.find(f=>!f.nw&&flat(f.name)===flat(l.name)&&Math.abs(f.e-l.e)<1600);if(!q){let d=500;for(const f of F)if(Math.abs(f.e-l.e)<d){d=Math.abs(f.e-l.e);q=f}}if(!q&&(walls||l.e<lo-1200||l.e>hi+3600)&&l.n){q={key:null,name:l.name,e:l.e,nw:1};F.push(q)}LV[l.i]=q||null}}
     else{const k=own.filter(l=>l.n).length?own.filter(l=>l.n):own.slice(0,1);let q=null;for(const l of k){if(q&&l.e-q.e<750){if(l.n>q.n){q.name=l.name;q.e=l.e;q.n=l.n}LV[l.i]=q}else{q={key:null,name:l.name,e:l.e,n:l.n};F.push(q);LV[l.i]=q}}}
