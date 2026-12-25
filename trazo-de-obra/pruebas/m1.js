@@ -3,7 +3,7 @@ const {chromium,devices}=require('playwright'),serve=require('./serve.js');
 (async()=>{const s=await serve(),b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']}),c=await b.newContext({...devices['iPhone 13']}),p=await c.newPage();p.setDefaultTimeout(6000);const err=[];p.on('pageerror',e=>err.push(e.message+' '+(e.stack||'').split('\n').slice(1,3).join('|')));let bad=0;const ok=(n,c,x)=>{if(!c)bad++;console.log(c?'ok  ':'MAL ',n,x===undefined?'':x)};
 const cdp=await c.newCDPSession(p),T=(t,l)=>cdp.send('Input.dispatchTouchEvent',{type:t,touchPoints:l.map(([x,y],i)=>({x,y,id:i}))});
 const drag=async(a,b,n=6)=>{await T('touchStart',[a]);for(let i=1;i<=n;i++)await T('touchMove',[[a[0]+(b[0]-a[0])*i/n,a[1]+(b[1]-a[1])*i/n]]);await T('touchEnd',[])};
-await p.goto(`http://127.0.0.1:${s.port}/#planos`);await p.waitForFunction(()=>window.Planos);await p.waitForTimeout(300);await p.screenshot({path:'m1a.png'});
+await p.addInitScript(()=>{try{localStorage.setItem('proyecto','hotel')}catch(e){}});await p.goto(`http://127.0.0.1:${s.port}/#planos`);await p.waitForFunction(()=>window.Planos);await p.waitForTimeout(300);await p.screenshot({path:'m1a.png'});
 await p.evaluate(()=>{location.hash='plano/h2'});await p.waitForFunction(()=>Planos.E&&Planos.E.by&&Planos.V3&&Planos.V3.ok&&Planos.V3.B,null,{timeout:40000});await p.waitForTimeout(700);await p.screenshot({path:'m1b.png'});
 const S=(x,y)=>p.evaluate(([x,y])=>{const v=Planos.E.v,b=document.getElementById('ov').getBoundingClientRect();return[(x-v.x)*v.k+b.left,(y-v.y)*v.k+b.top]},[x,y]);
 /* pellizco */

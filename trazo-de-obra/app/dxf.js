@@ -5,7 +5,7 @@
 'use strict';
 const G=self.Geo,P=self.Plano,Rd=self.Redes,R=Math.round,H=Math.hypot,PI=Math.PI,abs=Math.abs,min=Math.min,max=Math.max;
 const say=(p,m)=>self.onavance&&self.onavance(p,m);
-const flat=G.flat,WALL=2600;
+const flat=G.flat,WALL=G.WALL;
 
 /* ---------- 1. Leer el archivo ---------- */
 const plain=s=>String(s).replace(/\\U\+([0-9A-Fa-f]{4})/g,(_,h)=>String.fromCharCode(parseInt(h,16))).replace(/%%[cC]/g,'Ø').replace(/%%[dD]/g,'°').replace(/%%[pP]/g,'±').replace(/%%[uUoOkK]/g,'').replace(/%%(\d{3})/g,(_,d)=>String.fromCharCode(+d));
@@ -116,6 +116,7 @@ function units(D){const{out}=build(D,[1,0,0,1,0,0],0),A=[],T=[],hz=[],vt=[],bx=[
 
 /* ---------- 5. Un dibujo por planta ---------- */
 /* los dibujos sueltos en la hoja (plantas, fachadas, cortes) se separan por el espacio en blanco entre ellos */
+const MAXD=120;
 function split(out,grp){
   const C=800,cell=new Map,par=[],find=i=>{while(par[i]!==i)i=par[i]=par[par[i]];return i},uni=(a,b)=>{a=find(a);b=find(b);if(a!==b)par[max(a,b)]=min(a,b)},solid=[],loose=[],fr=[];
   for(const e of out){if(e.t!=='P'){loose.push(e);continue}const w=e.bb[2]-e.bb[0],h=e.bb[3]-e.bb[1];if(e.cl&&!e.cv&&e.p.length<=10&&w>5000&&h>4000&&e.c!=='muro'&&e.g<0&&abs(abs(G.area(e.p))-w*h)<w*h*.03){fr.push(e);continue}if(['cota','texto','eje','trama','terreno'].includes(e.c)||max(w,h)>6e4){loose.push(e);continue}solid.push(e)}
@@ -128,13 +129,13 @@ function split(out,grp){
   let Q=[...M.values()].sort((a,b)=>b.len-a.len);const ar=b=>max(1,b[2]-b[0])*max(1,b[3]-b[1]),ov=(a,b)=>max(0,min(a[2],b[2])-max(a[0],b[0]))*max(0,min(a[3],b[3])-max(a[1],b[1]));
   /* lo que queda dentro o encima de otro dibujo es del mismo */
   for(let ch=true;ch;){ch=false;for(let i=0;i<Q.length&&!ch;i++)for(let j=0;j<Q.length;j++){if(i===j)continue;const a=Q[i],b=Q[j];if(ar(b.bb)>ar(a.bb))continue;const cx=(b.bb[0]+b.bb[2])/2,cy=(b.bb[1]+b.bb[3])/2;if(ov(a.bb,b.bb)>.45*ar(b.bb)||cx>a.bb[0]&&cx<a.bb[2]&&cy>a.bb[1]&&cy<a.bb[3]){a.l.push(...b.l);a.bb=join(a.bb,b.bb);a.len+=b.len;Q.splice(j,1);ch=true;break}}}
-  const gap=(a,b)=>H(max(0,a[0]-b[2],b[0]-a[2]),max(0,a[1]-b[3],b[1]-a[3]));let big=Q.filter(c=>max(c.bb[2]-c.bb[0],c.bb[3]-c.bb[1])>2500&&(c.l.length>=14||c.len>35000));if(!big.length)big=[Q[0]];if(big.length>30)big=big.slice(0,30);
+  const gap=(a,b)=>H(max(0,a[0]-b[2],b[0]-a[2]),max(0,a[1]-b[3],b[1]-a[3]));let big=Q.filter(c=>max(c.bb[2]-c.bb[0],c.bb[3]-c.bb[1])>2500&&(c.l.length>=14||c.len>35000));if(!big.length)big=[Q[0]];/* tope de dibujos por archivo: los más chicos no entran, y tampoco se mezclan con el vecino */const out0=big.slice(MAXD);big=big.slice(0,MAXD);
   /* un dibujo diminuto al lado de uno grande es un detalle o un sobrante */
-  let lost=0;for(const c of Q){if(big.includes(c))continue;let b=null,d=9000;for(const g of big){const q=gap(g.bb,c.bb);if(q<d){d=q;b=g}}if(b)b.l.push(...c.l);else lost+=c.l.length}
+  let lost=0;for(const c of Q){if(big.includes(c)||out0.includes(c))continue;let b=null,d=9000;for(const g of big){const q=gap(g.bb,c.bb);if(q<d){d=q;b=g}}if(b)b.l.push(...c.l);else lost+=c.l.length}
   for(const c of big)c.b0=c.bb.slice();
   for(const e of loose){let b=null,d=9000;for(const g of big){const q=gap(g.b0,e.bb)-(ov(g.b0,e.bb)>0?1:0);if(q<d||b&&q===d&&ar(g.b0)<ar(b.b0)){d=q;b=g}}if(b)b.l.push(e);else lost++}
   for(const e of fr){const in1=big.filter(g=>ov(g.b0,e.bb)>.6*ar(g.b0)||ov(g.b0,e.bb)>.6*ar(e.bb));if(in1.length===1)in1[0].l.push(e)}
-  return big.map(c=>({l:c.l,bb:c.b0,lost}))}
+  return big.map(c=>({l:c.l,bb:c.b0,lost,more:out0.length}))}
 
 /* ---------- 6. Muros ---------- */
 const segs=(l,f)=>{const o=[];for(const e of l){if(e.t!=='P'||e.cv&&!e.arcs||e.ci||!f(e))continue;const p=e.p,n=p.length;/* en una curva solo cuentan sus partes rectas */for(let i=0;i<n-(e.cl?0:2);i+=2){const j=(i+2)%n,l=H(p[j]-p[i],p[j+1]-p[i+1]);if(l<35||e.cv&&e.arcs.some(a=>abs(H(p[i]-a.c[0],p[i+1]-a.c[1])-a.r)<2&&abs(H(p[j]-a.c[0],p[j+1]-a.c[1])-a.r)<2&&l<a.r*.2))continue;o.push([p[i],p[i+1],p[j],p[j+1],e])}}return o};
@@ -225,17 +226,17 @@ async function leer(file,opt){opt=opt||{};say(1,'Abriendo el dibujo');const D=aw
   const sc=r=>r.wl+2500*((r.cnt.puerta||0)+(r.cnt.ventana||0)+r.rooms.length),gr=[];for(const r of F.sort((a,b)=>(b.n!==null)-(a.n!==null)||sc(b)-sc(a))){let g=null;if(r.n!==null)g=gr.find(g=>g.n===r.n);else for(const q of gr){const v=vote(q.l[0].ws,r.ws);if(v&&v.w>.72*min(v.ta,v.tb)&&v.ta/v.tb>.7&&v.ta/v.tb<1.43){g=q;break}}if(!g)gr.push(g={n:r.n,nm:r.n!==null,l:[]});g.l.push(r)}
   const un=gr.filter(g=>g.n===null);if(un.length===gr.length){let n=1;un.sort((a,b)=>res.indexOf(a.l[0])-res.indexOf(b.l[0]));for(const g of un)g.n=n++}else if(un.length===1&&!gr.some(g=>g.n!==null&&g.n<1.5&&g.n>0))un[0].n=1;
   const flo=gr.filter(g=>g.n!==null).sort((a,b)=>a.n-b.n);for(const g of flo){g.l.sort((a,b)=>sc(b)-sc(a));const m=g.m=g.l[0];m.n=g.n;m.fl=1;/* las redes dibujadas en otra copia del mismo piso se pasan al piso */for(const r of g.l.slice(1)){if(!r.nl&&!r.cnt.punto)continue;const v=vote(m.ws,r.ws);if(v)pour(m,r,v.d)}}
-  const alt=G.alts(flo.map(g=>g.n),Object.fromEntries(flo.map(g=>[g.n,g.m.ne]))),A=(flo.find(g=>g.n>0)||flo[0]||{}).m;flo.forEach((g,i)=>{g.m.y=alt[g.n];const h=i+1<flo.length?max(2200,min(6000,alt[flo[i+1].n]-alt[g.n]-120)):WALL;if(h!==WALL)for(const j in g.m.own){const o=g.m.own[j];if(o.h===WALL)o.h=h}});
+  const alt=G.alts(flo.map(g=>g.n),Object.fromEntries(flo.map(g=>[g.n,g.m.ne]))),A=(flo.find(g=>g.n>0)||flo[0]||{}).m;const up=G.tall(alt);for(const g of flo){g.m.y=alt[g.n];const h=g.m.h=up[g.n];if(h!==WALL)for(const j in g.m.own){const o=g.m.own[j];if(o.h===WALL)o.h=h}}
   /* pisos que ya están en el proyecto: si es uno de ellos, encaja sobre sus muros */
   const fs=opt.floors||[],hits=(a,b)=>{const x=bbox(a.flat()),y=b;return min(x[2],y[2])-max(x[0],y[0])>.4*min(x[2]-x[0],y[2]-y[0])&&min(x[3],y[3])-max(x[1],y[1])>.4*min(x[3]-x[1],y[3]-y[1])},fit=(l,r)=>{let b=null;if(r.ws.length)for(const f of l){const v=vote(f.ws,r.ws);if(v&&(!b||v.w>b.w))b={w:v.w,d:v.d,id:f.id}}else if(l.length===1&&opt.org&&hits(l[0].ws,r.bb))b={d:[0,0],id:l[0].id};return b};
   for(const g of flo){const c=fs.filter(f=>f.lv===g.n);if(g.nm&&!c.length)continue;const b=c.length&&fit(c,g.m)||!g.nm&&fit(fs,g.m)||null;if(b){g.m.into=b.id;g.m.at=b.d}}
   let at0=[0,0];if(A&&fs.length){if(A.at)at0=A.at;else if(A.ws.length){const b=fit(fs,A);at0=b?b.d:opt.org&&hits(fs[0].ws,A.bb)?[0,0]:box0(fs[0].ws,A.ws)}}
   /* las plantas dibujadas una al lado de otra se ponen una encima de otra */
   for(const r of res){if(r.at)r.d=r.at;else if(r===A)r.d=at0;else if(r.fl&&r.ws.length&&A.ws.length){const v=vote(A.ws,r.ws),d=v?v.d:Q.length>1?box0(A.ws,r.ws):[0,0];r.d=[d[0]+at0[0],d[1]+at0[1]]}else r.d=Q.length>1?[-R((r.bb[0]+r.bb[2])/2),-R((r.bb[1]+r.bb[3])/2)]:[0,0]}
-  say(94,'Terminando');const js=(r,red)=>{let own=r.own;if(red){own={};for(const i in r.own)if(r.own[i].k==='punto')own[i]=r.own[i]}const j={id:'dxf',name:r.name,elev:r.y||0,h:WALL,mats:r.mats,rooms:red?[]:r.rooms,own,...G.pack(red?r.els.filter(e=>e.c==='elec'):r.els)};if(Object.keys(r.net).length){j.net={cats:{}};for(const c in r.net){const q=r.net[c];j.net.cats[c]={x:1,n:q.i.length,S:G.b64(new Uint16Array(Int32Array.from(q.S).buffer)),i:q.i,m:null}}}return JSON.stringify(j)};
-  const L=[];for(const r of res){if(r.d[0]||r.d[1])shift(r,r.d);let bx=null;for(const w of r.ws)bx=join(bx,bbox(w.map((v,i)=>v+r.d[i%2])));const net=r.nl>0||(r.cnt.punto||0)>0;L.push({name:r.name,elev:r.y||0,h:WALL,fl:r.fl?1:0,pl:r.plan?1:0,lv:r.n,ne:r.ne,into:r.into||null,cnt:r.cnt,walls:r.nw,rooms:r.rooms.length,len:r.nl/1000,box:bx,json:js(r),red:r.into&&net?js(r,true):null})}
+  say(94,'Terminando');const js=(r,red)=>{let own=r.own;if(red){own={};for(const i in r.own)if(r.own[i].k==='punto')own[i]=r.own[i]}const j={id:'dxf',name:r.name,elev:r.y||0,h:r.h||WALL,mats:r.mats,rooms:red?[]:r.rooms,own,...G.pack(red?r.els.filter(e=>e.c==='elec'):r.els)};if(Object.keys(r.net).length){j.net={cats:{}};for(const c in r.net){const q=r.net[c];j.net.cats[c]={x:1,n:q.i.length,S:G.b64(new Uint16Array(Int32Array.from(q.S).buffer)),i:q.i,m:null}}}return JSON.stringify(j)};
+  const L=[];for(const r of res){if(r.d[0]||r.d[1])shift(r,r.d);let bx=null;for(const w of r.ws)bx=join(bx,bbox(w.map((v,i)=>v+r.d[i%2])));const net=r.nl>0||(r.cnt.punto||0)>0;L.push({name:r.name,elev:r.y||0,h:r.h||WALL,fl:r.fl?1:0,pl:r.plan?1:0,lv:r.n,ne:r.ne,into:r.into||null,cnt:r.cnt,walls:r.nw,rooms:r.rooms.length,len:r.nl/1000,box:bx,json:js(r),red:r.into&&net?js(r,true):null})}
   L.sort((a,b)=>b.fl-a.fl||a.elev-b.elev);const bb=(A||res[0]).bb;say(100,'Listo');
-  return{kind:'dxf',org:O,levels:L,n:D.n,odd:D.odd,lost:Q[0]&&Q[0].lost||0,unit:k,sure:!!opt.unit||U.sure,opts:U.opts.map(u=>({k:u.k,n:u.n,s:u.s,w:u.w,d:u.d})),size:[bb[2]-bb[0],bb[3]-bb[1]]}}
+  return{kind:'dxf',org:O,levels:L,n:D.n,odd:D.odd,lost:Q[0]&&Q[0].lost||0,more:Q[0]&&Q[0].more||0,unit:k,sure:!!opt.unit||U.sure,opts:U.opts.map(u=>({k:u.k,n:u.n,s:u.s,w:u.w,d:u.d})),size:[bb[2]-bb[0],bb[3]-bb[1]]}}
 /* pasa las redes de una copia del piso al piso */
 function pour(A,r,d){const nu=(o,i)=>{while(i in o)i+='+';return i},mv=p=>[p[0]+d[0],p[1]+d[1]],ids=new Set;for(const c in A.net)for(const i of A.net[c].i)ids.add(i);
   for(const c in r.net){const t=A.net[c]=A.net[c]||{S:[],i:[]},S=r.net[c].S;for(let i=0;i<S.length;i+=7)t.S.push(S[i]+d[0],S[i+1],S[i+2]+d[1],S[i+3]+d[0],S[i+4],S[i+5]+d[1],S[i+6]);for(let i of r.net[c].i){while(ids.has(i))i+='+';ids.add(i);t.i.push(i)}}

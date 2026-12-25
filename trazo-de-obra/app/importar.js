@@ -96,13 +96,14 @@ async function dxf(row,ctx){const f=row.f,old=Object.keys(ctx.files).find(id=>sa
     d.at=Date.now();delete d.deleted;const net=!!l.red,ref=await put1(l.json);l.json=l.red=null;if(l.walls||!l.fl||l.into){d.base=ref;d.bf=fid}else{d.mep=[...(d.mep||[]),ref];d.mf=[...(d.mf||d.mep.slice(1).map(()=>null)),fid]}
     d.h=l.h;d.lk=lk;d.pl=l.pl;if(l.ne!==null)d.ne=l.ne;if(l.fl&&!l.into&&!rvt&&!taken){d.fl=1;d.lv=l.lv;d.y=l.elev;nw+=l.walls;nd+=(l.cnt.puerta||0)+(l.cnt.ventana||0);if(l.box)ctx.box=ctx.box?[Math.min(ctx.box[0],l.box[0]),Math.min(ctx.box[1],l.box[1]),Math.max(ctx.box[2],l.box[2]),Math.max(ctx.box[3],l.box[3])]:l.box;ctx.len+=l.len}else{delete d.fl;delete d.lv;no++;if(l.fl&&!net)dup++}
     ctx.docs.set(key,d);ctx.hit.add(key);await pause()}
-  const L=[...ctx.docs.values()].filter(d=>isFl(d)&&d.lv!==undefined),alt=Geo.alts(L.map(d=>d.lv),Object.fromEntries(L.map(d=>[d.lv,d.ne])));for(const d of L)d.y=alt[d.lv];
-  ctx.org=ctx.org||{...r.org,a:0,z0:0,dx:1};ctx.files[fid]={n:f.name,s:f.size,at:Date.now(),t:nw?'arq':nr?'red':'dib'};const add=(n,v)=>{if(!v)return;const e=ctx.extra.find(x=>x[0]===n);e?e[1]+=v:ctx.extra.push([n,v])};add('Muros',nw);add('Puertas y ventanas',nd);add('Otros dibujos',no);
+  const L=[...ctx.docs.values()].filter(d=>isFl(d)&&d.lv!==undefined),alt=Geo.alts(L.map(d=>d.lv),Object.fromEntries(L.map(d=>[d.lv,d.ne])));{const wh=Geo.tall(alt);for(const[id,d]of ctx.docs)if(L.includes(d)){const q=await Planos.rise(d,alt[d.lv],wh[d.lv]);if(q)ctx.docs.set(id,q)}}
+  ctx.org=ctx.org||{...r.org,a:0,z0:0,dx:1};ctx.files[fid]={n:f.name,s:f.size,at:Date.now(),t:nw?'arq':nr?'red':'dib'};const add=(n,v)=>{if(!v)return;const e=ctx.extra.find(x=>x[0]===n);e?e[1]+=v:ctx.extra.push([n,v])};add('Muros',nw);add('Puertas y ventanas',nd);add('Otros planos',no);
   if(old)ctx.notes.push(`${nm(f.name)} reemplazó a la versión anterior. Tus cambios se conservan.`);if(nr)ctx.notes.push(`Las redes de ${nm(f.name)} quedaron sobre ${nr===1?'el piso que ya tenías':'los pisos que ya tenías'}.`);
-  if(dup)ctx.notes.push(rvt?`El 3D sigue saliendo de tu modelo de Revit. ${nm(f.name)} quedó en “Otros dibujos”.`:`Ya tenías ese piso, así que ${nm(f.name)} quedó en “Otros dibujos”. Si es otro piso, cámbiale el nombre, por ejemplo a “Piso 2”.`);
+  if(dup)ctx.notes.push(rvt?`El 3D sigue saliendo de tu modelo de Revit. ${nm(f.name)} quedó en “Otros planos”.`:`Ya tenías ese piso, así que ${nm(f.name)} quedó en “Otros planos”. Si es otro piso, cámbiale el nombre, por ejemplo a “Piso 2”.`);
+  if(r.more)ctx.notes.push(`${nm(f.name)} trae ${n0(r.levels.length+r.more)} dibujos. Quedaron los ${n0(r.levels.length)} más grandes.`);
   const odd=Object.entries(r.odd).reduce((s,x)=>s+x[1],0);if(odd)ctx.notes.push(`${n0(odd)} objetos especiales de ${nm(f.name)} no se pudieron leer. En AutoCAD, el comando EXPLODE los convierte en líneas.`)}
-/* si llega un modelo de Revit, manda el modelo: los pisos que venían de un dibujo pasan a “Otros dibujos” */
-function yield1(ctx){let n=0;for(const[id,d]of ctx.docs)if(!d.deleted&&d.fl&&d.lv!==undefined){delete d.fl;delete d.lv;delete d.y;ctx.hit.add(id);n++}if(n)ctx.notes.push(`Ahora el 3D sale del modelo de Revit. ${n===1?'El piso que venía del dibujo quedó':'Los pisos que venían del dibujo quedaron'} en “Otros dibujos”.`)}
+/* si llega un modelo de Revit, manda el modelo: los pisos que venían de un dibujo pasan a “Otros planos” */
+function yield1(ctx){let n=0;for(const[id,d]of ctx.docs)if(!d.deleted&&d.fl&&d.lv!==undefined){delete d.fl;delete d.lv;delete d.y;ctx.hit.add(id);n++}if(n)ctx.notes.push(`Ahora el 3D sale del modelo de Revit. ${n===1?'El piso que venía del dibujo quedó':'Los pisos que venían del dibujo quedaron'} en “Otros planos”.`)}
 
 /* ---------- PDF e imágenes: cada página queda como lámina ---------- */
 const PJ='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';let pj=null;

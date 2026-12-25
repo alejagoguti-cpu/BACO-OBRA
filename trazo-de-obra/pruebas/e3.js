@@ -2,7 +2,7 @@
 const {chromium}=require('playwright'),serve=require('./serve.js');
 (async()=>{const s=await serve(),b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']}),p=await b.newPage({viewport:{width:1440,height:900}});p.setDefaultTimeout(6000);const err=[];let bad=0;const ok=(n,c,x)=>{if(!c)bad++;console.log(c?'ok  ':'MAL ',n,x===undefined?'':x)};
 p.on('pageerror',e=>err.push(e.message+' '+(e.stack||'').split('\n').slice(1,3).join('|')));p.on('console',m=>{if(m.type()==='error'&&!/404/.test(m.text()))err.push(m.text().slice(0,300))});
-await p.goto(`http://127.0.0.1:${s.port}/#planos`);await p.waitForFunction(()=>window.Planos);await p.click('#plNew');await p.fill('#npN','Prueba');await p.click('#npB');await p.waitForFunction(()=>Planos.E&&Planos.E.by&&Planos.V3&&Planos.V3.ok);await p.waitForTimeout(200);
+await p.addInitScript(()=>{try{localStorage.setItem('proyecto','hotel')}catch(e){}});await p.goto(`http://127.0.0.1:${s.port}/#planos`);await p.waitForFunction(()=>window.Planos);await p.click('#plNew');await p.fill('#npN','Prueba');await p.click('#npB');await p.waitForFunction(()=>Planos.E&&Planos.E.by&&Planos.V3&&Planos.V3.ok);await p.waitForTimeout(200);
 const st=()=>p.evaluate(()=>({els:JSON.parse(JSON.stringify(Planos.E.M.els)),rooms:Planos.E.M.rooms().map(r=>+r.a.toFixed(3)),tool:Planos.E.tool,sel:Planos.E.sel.slice(),undo:Planos.E.undo.length}));
 const S=(x,y)=>p.evaluate(([x,y])=>{const v=Planos.E.v,b=document.getElementById('ov').getBoundingClientRect();return[(x-v.x)*v.k+b.left,(y-v.y)*v.k+b.top]},[x,y]);
 const click=async(x,y)=>{const q=await S(x,y);await p.mouse.move(q[0]-3,q[1]-2);await p.mouse.move(q[0],q[1]);await p.mouse.click(q[0],q[1])};

@@ -24,7 +24,7 @@ const bases=new Map(),mem={};let libP=null;
 async function json(u){const r=await fetch(u);if(!r.ok)throw Error('No se pudo abrir el archivo del plano.');return r.json()}
 const refs=d=>[d.base,...(d.mep||[])].filter(Boolean);
 /* un piso puede juntar varios archivos: arquitectura y redes */
-function getAll(d){const l=refs(d),k=l.join('+');if(l.length<2)return getBase(l[0]);let p=bases.get(k);if(!p){p=Promise.all(l.map(getBase)).then(P.union);bases.set(k,p);p.catch(()=>bases.delete(k))}return p}
+function getAll(d){if(d.wh)return getAll({...d,wh:0}).then(B=>P.tall(B,d.wh));const l=refs(d),k=l.join('+');if(l.length<2)return getBase(l[0]);let p=bases.get(k);if(!p){p=Promise.all(l.map(getBase)).then(P.union);bases.set(k,p);p.catch(()=>bases.delete(k))}return p}
 function getBase(ref){if(!ref)return Promise.resolve(null);let p=bases.get(ref);if(!p){p=json(ref.startsWith('a:')?mem[ref]||'/_blob/'+encodeURIComponent(ref.slice(2)):'data/'+ref+'.json').then(P.Base);bases.set(ref,p);p.catch(()=>bases.delete(ref))}return p}
 const getLib=()=>libP||(libP=json('data/lib.json').then(j=>P.Base(j)).catch(e=>{libP=null;throw e}));
 const docs=()=>saved.planos||(saved.planos={});
@@ -74,7 +74,7 @@ function paint(c,v,o){
   c.textAlign='center';c.textBaseline='middle';
   if(lay.cuartos!==false)for(const r of rooms||[]){const wd=r.w*2*k,big=r.num||(M.base&&r.n==='HABITACIÓN'?'':r.n),a=m2(shown(r));if(!big&&(sp||r.a<1.6||wd<62*z)||big&&wd<20*z)continue;const[x,y]=X(r.p[0],r.p[1]);if(x<-80||y<-40||x>v.w+80||y>v.h+40)continue;c.fillStyle='#0c0e14';const two=wd>50*z&&!sp;if(big){let fz=(two?14:12.5)*z;c.font=`600 ${fz}px ${FONT}`;/* el nombre que no cabe en su cuarto se achica o se quita */const w1=c.measureText(big).width;if(w1>wd*1.45){fz=Math.max(10*z,fz*wd*1.45/w1);if(w1*fz/((two?14:12.5)*z)>wd*1.6)continue;c.font=`600 ${fz}px ${FONT}`}halo(big,x,y-(two?8*z:0));if(two){c.font=`500 ${12.5*z}px ${FONT}`;c.fillStyle='#434a5a';halo(a,x,y+9*z)}}else{c.font=`500 ${12.5*z}px ${FONT}`;c.fillStyle='#434a5a';halo(a,x,y)}}
   if(lay.medida!==false){for(const s of by.medida||[]){if(skip&&skip.has(s.id))continue;const q=s.label,[x,y]=X(q.p[0],q.p[1]);/* una medida que no cabe en su raya estorba */if(q.l*k<30*z&&M.given&&M.given(s.id))continue;let g=q.g;if(g>PI/2-.01)g-=PI;else if(g<=-PI/2-.01)g+=PI;c.save();c.translate(x,y);c.rotate(g);c.font=`600 ${12.5*z}px ${FONT}`;c.fillStyle='#a92808';halo(q.t,0,-9*z);c.restore()}
-    for(const s of by.texto||[]){if(skip&&skip.has(s.id))continue;const q=s.text,[x,y]=X(q.p[0],q.p[1]),f=q.z*k;if(f<(M.given&&M.given(s.id)?8.5*z:4))continue;if(x<-900||y<-900||x>v.w+900||y>v.h+900)continue;const own=!M.given||!M.given(s.id);c.font=`${own?600:500} ${f}px ${FONT}`;c.fillStyle=own?'#0c0e14':'#434a5a';const put1=(x,y)=>q.t.forEach((t,i)=>halo(t,x,y+(i-(q.t.length-1)/2)*f*1.2,Math.min(5,f*.25)));if(q.g){c.save();c.translate(x,y);c.rotate(q.g);put1(0,0);c.restore()}else put1(x,y)}}
+    for(const s of by.texto||[]){if(skip&&skip.has(s.id))continue;const q=s.text,[x,y]=X(q.p[0],q.p[1]),f=q.z*k;if(f<(M.given&&M.given(s.id)?8.5*z:4))continue;if(x<-900||y<-900||x>v.w+900||y>v.h+900)continue;const own=!M.given||!M.given(s.id);c.font=`${own?600:500} ${f}px ${FONT}`;c.fillStyle=own?'#0c0e14':sp?'#9aa1b0':'#434a5a';const put1=(x,y)=>q.t.forEach((t,i)=>halo(t,x,y+(i-(q.t.length-1)/2)*f*1.2,Math.min(5,f*.25)));if(q.g){c.save();c.translate(x,y);c.rotate(q.g);put1(0,0);c.restore()}else put1(x,y)}}
 }
 const FONT='"Host Grotesk","Helvetica Neue",Arial,sans-serif';
 /* redes del modelo: tubos con su diámetro y piezas. Los que se cambiaron se dibujan aparte */
@@ -116,7 +116,7 @@ async function open(id,esp){const big=esp==='3d';if(big)esp='';
   shell().hidden=false;document.documentElement.style.overflow='hidden';if(E)close();
   $('ed').classList.remove('big');wait('Abriendo '+d.name+'…');const my=E={id,pid:PID,name:d.name,ref:d.base||null,esp:Rd.EK[esp]?esp:'arq',undo:[],redo:[],sel:[],room:null,tool:T0,lay:{},v:{x:-3000,y:-3000,k:.1,w:1,h:1},pend:{},pane:null};
   head();bar();chips();
-  try{const[b,l]=await Promise.all([getAll(d),getLib()]);if(E!==my)return;const els=parse(d.els);my.M=P.Modelo(b,els,l);
+  try{const[b,l]=await Promise.all([getAll(d),getLib()]);if(E!==my)return;const els=parse(d.els);my.M=P.Modelo(b,els,l);/* un muro nuevo nace tan alto como los demás */mem2.h=P.common(Object.fromEntries(my.M.walls().map(w=>[w.id,{k:'muro',h:w.h}])))||2500;
     if(b){if(Object.keys(els).length){my.A0={};for(const r of P.Modelo(b,{},l).rooms())if(r.num)my.A0[r.num]=r.a}else{my.A0={};for(const r of my.M.rooms())if(r.num)my.A0[r.num]=r.a}}
     my.by=shapes(my.M);if(!esp&&b&&b.nets&&!my.M.walls().length)my.esp='todas';espLay();bar();chips();sizes();fit();wait('');redraw();
     if(!V3){V3=Vista3D($('c3'),{pick:i=>{if(E&&!E.tool3){select(i?[i]:[])}}})||{};if(V3.ok)requestAnimationFrame(function f(){requestAnimationFrame(f);if(E&&!document.hidden)V3.tick()});else $('v3').innerHTML='<p style="padding:16px">Este navegador no muestra 3D.</p>'}
@@ -180,13 +180,13 @@ function redraw(){need=3;bare();if(!raf)raf=requestAnimationFrame(frame)}functio
 let cost=8,shot=null,lazy=0;
 function frame(){raf=0;const n=need;need=0;if(!E||!E.by)return;
   if(n&1){const c=$('cv'),v=E.v;if(n&4&&cost>13&&shot){const s=v.k/shot.k;c.style.transform=`translate(${(shot.x-v.x)*v.k}px,${(shot.y-v.y)*v.k}px) scale(${s})`;c.style.transformOrigin='0 0';clearTimeout(lazy);lazy=setTimeout(()=>base(),110)}
-    else{const t=performance.now(),x=c.getContext('2d');c.style.transform='';x.setTransform(E.dpr,0,0,E.dpr,0,0);x.clearRect(0,0,v.w,v.h);paint(x,v,{M:E.M,by:E.by,rooms:L0?E.RM:E.RM=E.M.rooms(),lay:E.lay,skip:E.lift,esp:E.esp,z:$('ed').classList.contains('big')?.75:1});cost=performance.now()-t;shot={x:v.x,y:v.y,k:v.k}}}
+    else{const t=performance.now(),x=c.getContext('2d');c.style.transform='';x.setTransform(E.dpr,0,0,E.dpr,0,0);x.clearRect(0,0,v.w,v.h);paint(x,v,{M:E.M,by:E.by,rooms:L0?E.RM:E.RM=E.M.rooms(),lay:$('ed').classList.contains('big')?{...E.lay,medida:false}:E.lay,skip:E.lift,esp:E.esp,z:$('ed').classList.contains('big')?.75:1});cost=performance.now()-t;shot={x:v.x,y:v.y,k:v.k}}}
   if(n&2||n&1)draw2()}
 function pan(){need|=7;if(!raf)raf=requestAnimationFrame(frame)}
 function bounds(by){let a=[1/0,1/0,-1/0,-1/0];for(const c in by)if(c!=='cuarto')for(const s of by[c]){a[0]=Math.min(a[0],s.bb[0]);a[1]=Math.min(a[1],s.bb[1]);a[2]=Math.max(a[2],s.bb[2]);a[3]=Math.max(a[3],s.bb[3])}return isFinite(a[0])?a:null}
 function netBox(N){const a=[1/0,1/0,-1/0,-1/0];for(const k in N.cats){const S=N.cats[k].S;for(let i=0;i<S.length;i+=7)for(const o of[0,3]){a[0]=Math.min(a[0],S[i+o]);a[2]=Math.max(a[2],S[i+o]);a[1]=Math.min(a[1],S[i+o+2]);a[3]=Math.max(a[3],S[i+o+2])}}return isFinite(a[0])?a:null}
 const extent=(by,M)=>{const a=bounds(by),n=M&&M.base&&M.base.nets&&!(by.muro||[]).length?netBox(M.base.nets):null;return a&&n?[Math.min(a[0],n[0]),Math.min(a[1],n[1]),Math.max(a[2],n[2]),Math.max(a[3],n[3])]:a||n||[-4000,-3000,4000,3000]};
-function fit(b,m){b=b||extent(E.by,E.M);const v=E.v,big=!$('ed').classList.contains('big'),ph=phone(),top=big?(ph?70:64):8,bot=big?(ph?92:96):8,sd=big?28:8,w=v.w-sd*2,h=v.h-top-bot;v.k=Math.max(.0004,Math.min(1.2,w/(b[2]-b[0]),h/(b[3]-b[1]))*(m||1));v.x=(b[0]+b[2])/2-(sd+w/2)/v.k;v.y=(b[1]+b[3])/2-(top+h/2)/v.k;redraw()}
+function fit(b,m){const v=E.v,big=!$('ed').classList.contains('big');b=b||extent(big||!(E.by.muro||[]).length?E.by:{...E.by,medida:[],texto:[]},E.M);const ph=phone(),top=big?(ph?70:64):8,bot=big?(ph?92:96):8,sd=big?28:8,w=v.w-sd*2,h=v.h-top-bot;v.k=Math.max(.0004,Math.min(1.2,w/(b[2]-b[0]),h/(b[3]-b[1]))*(m||1));v.x=(b[0]+b[2])/2-(sd+w/2)/v.k;v.y=(b[1]+b[3])/2-(top+h/2)/v.k;redraw()}
 function zoom(f,x,y){const v=E.v,[a,b]=W(x,y);v.k=Math.max(.0004,Math.min(3,v.k*f));v.x=a-x/v.k;v.y=b-y/v.k;pan()}
 
 /* ---------- Imán ---------- */
@@ -486,20 +486,22 @@ async function whole(){const b=$('v3a'),on=b.getAttribute('aria-pressed')!=='tru
 
 /* ---------- Lista ---------- */
 /* un dibujo que se llama "Piso 2" pasa a ser el piso 2 del edificio y toma su altura */
-function storey(d){if(d.lv===undefined)return d;const n=G.storey(d.name);if(n===null||n===d.lv&&d.fl)return d;if(!d.fl&&(d.pl!==1||floors().some(f=>f.lv===undefined&&f.base||f.lv===n)))return d;return{...d,lv:n,fl:1}}
-async function heights(){const l=floors().filter(d=>d.lv!=null),a=G.alts(l.map(d=>d.lv),Object.fromEntries(l.map(d=>[d.lv,d.ne])));for(const d of l)if(d.y!==a[d.lv])await save(d.id,{...docs()[d.id],y:a[d.lv]})}
+function storey(d){if(d.fl&&d.lv===undefined)return d;const n=G.storey(d.name);if(n===null||n===d.lv&&d.fl)return d;if(!d.fl&&(d.pl!==1||floors().some(f=>f.lv===undefined&&f.base||f.lv===n)))return d;return{...d,lv:n,fl:1}}
+async function heights(){const l=floors().filter(d=>d.lv!=null),a=G.alts(l.map(d=>d.lv),Object.fromEntries(l.map(d=>[d.lv,d.ne]))),w=G.tall(a);for(const d of l){const q=await rise(docs()[d.id],a[d.lv],w[d.lv]);if(q)await save(d.id,q)}}
+/* altura del piso y alto de sus muros, también de los que la persona movió. Devuelve el plano cambiado, o null si ya estaba bien */
+async function rise(d,y,wh){const B=d.base?await getAll({...d,wh:0}):null,w=B&&B.flat?P.common(B.own):0,o=d.wh||w;if(!w||o===wh)return d.y===y?null:{...d,y};const els={...d.els},q=parse(d.els);for(const i in q)if(q[i]&&(q[i].k==='muro'||q[i].k==='columna')&&q[i].h===o)els[i]=JSON.stringify({...q[i],h:wh});return{...d,y,wh,els}}
 function rename(id){const d=info(id);$('dNP').dataset.id=id;$('npH').textContent='Cambiar nombre';$('npN').value=d.name;$('npB').textContent='Guardar';$('npD').hidden=false;$('npD').textContent=d.k==='lam'?'Borrar lámina':'Borrar plano';$('npD').dataset.ok='';$('dNP').showModal()}
 const save=(id,d)=>window.put('planos',id,d);
 /* la lista muestra cada piso en la especialidad elegida: así queda armado el juego de planos completo */
-let LE='arq',LP=null,lz=0;const TH=new Map();
-function list(){if(!$('plM')||!PID)return;if(LP!==PID){LP=PID;LE='arq'}
+let LE='arq',LP=null,lz=0,OA=false;const TH=new Map();
+function list(){if(!$('plM')||!PID)return;if(LP!==PID){LP=PID;LE='arq';OA=false}
   const F=floors(),O=others(),A=[...F,...O],rd=new Set(A.flatMap(d=>d.rd||[])),L=Rd.ESP.filter(e=>e.k==='arq'||rd.has(e.k)),nr=[...rd].filter(k=>k!=='otras').length;if(!L.some(e=>e.k===LE))LE='arq';
   const lam=window.Laminas?Laminas.count():0,none=!A.length&&!lam;$('plZ').hidden=!none||!ready;$('plS').textContent=!ready?'Cargando…':none?'Sube el modelo y la app arma los pisos, las redes y el 3D. O dibuja desde cero.':F.length?`${F.length===1?'1 piso':F.length+' pisos'}${nr?` y ${nr===1?'1 especialidad':nr+' especialidades'}`:''}. Toca uno para verlo, medirlo o cambiarlo.`:O.length?'Toca un plano para verlo, medirlo o cambiarlo.':'Sube el modelo para ver los pisos y el 3D. Tus láminas están abajo.';
   $('plE').hidden=L.length<2;fill('plE',L.map(e=>`<button data-le="${e.k}" aria-pressed="${LE===e.k}">${e.k==='arq'?'':`<i style="--c:${e.col}"></i>`}${e.n}</button>`).join(''));
   const vis=l=>LE==='arq'?l:l.filter(d=>(d.rd||[]).includes(LE)),when=d=>d.at?'Editado el '+nice(iso(d.at)):'',chg=d=>Object.values(d.els||{}).some(Boolean),
     card=(d,sub)=>{const k=d.id+'|'+LE+'|'+(d.at||0),u=LE==='arq'&&d.th||TH.get(k);return`<button class="card" data-p="${esc(d.id)}">${u?`<img src="${esc(u)}" alt="" loading="lazy">`:`<span class="no-img" data-th="${esc(k)}"></span>`}<span>${esc(d.name)}<small>${sub}</small></span></button>`};
   $('plM').hidden=!F.length;fill('plM',vis(F).map(d=>card(d,chg(d)?'Con tus cambios':d.q?`${d.q.n===1?'1 cuarto':d.q.n+' cuartos'}${d.q.a?', '+m2(d.q.a):''}`:LE!=='arq'?Rd.EK[LE].n:'Muros, puertas y muebles')).join(''));
-  const o=vis(O);$('plMineT').hidden=!o.length;$('plMineT').querySelector('h2').textContent=F.length?'Otros planos':'Tus planos';fill('plMine',o.map(d=>card(d,when(d))).join(''));
+  const o=vis(O);$('plMineT').hidden=!o.length;$('plMineT').querySelector('h2').textContent=F.length?'Otros planos':'Tus planos';{const n=OA||o.length<=15?o.length:12;fill('plMine',o.slice(0,n).map(d=>card(d,when(d))).join(''));$('plMineA').hidden=n===o.length;$('plMineA').textContent=`Ver ${o.length-n} más`;$('plMineA').onclick=()=>{OA=true;list()}}
   $('plQ').hidden=!A.length||!ready;if(window.Laminas)Laminas.draw();if(window.Salida)Salida.sync();if(document.querySelector('#planos [data-th]')&&!$('planos').hidden)later()}
 /* las miniaturas que faltan se dibujan de a una */
 async function later(){if(lz)return;lz=1;const pid=PID;try{for(;;){const b=document.querySelector('#planos [data-th]:not([data-no])');if(!b||PID!==pid||$('planos').hidden||E)break;const k=b.dataset.th,[id,e]=k.split('|');b.dataset.no=1;const d=info(id);if(!d)continue;let u=null;try{const M=await modelOf(id);u=thumbOf(M,null,e)}catch(x){}if(u){TH.set(k,u);const n=document.querySelector(`#planos [data-th="${CSS.escape(k)}"]`);if(n){const i=new Image();i.alt='';i.src=u;n.replaceWith(i);for(const w of['plM','plMine'])delete $(w).dataset.h}}await new Promise(r=>setTimeout(r,20))}}finally{lz=0}}
@@ -514,6 +516,6 @@ $('plUp').onclick=()=>{if(can())$('plF').click()};$('plF').onchange=()=>{const f
 $('plNew').onclick=()=>{if(!can())return;$('dNP').dataset.id='';$('npH').textContent='Plano nuevo';$('npN').value='';$('npB').textContent='Empezar a dibujar';$('npD').hidden=true;$('dNP').showModal()};
 $('fNP').onsubmit=async e=>{e.preventDefault();const name=$('npN').value.trim()||'Plano sin nombre',id=$('dNP').dataset.id;$('dNP').close();if(id){await save(id,storey({...docs()[id],name,at:Date.now()}));if(docs()[id].lv!==undefined)await heights();if(E&&E.id===id){E.name=name;head();panel()}}else{const n=uid();save(n,{name,base:null,els:{},at:Date.now()});location.hash='plano/'+n}};
 $('npD').onclick=()=>{const b=$('npD');if(!b.dataset.ok){b.dataset.ok=1;b.textContent='Toca otra vez para borrar';return}const id=$('dNP').dataset.id,d=docs()[id];$('dNP').close();location.hash='planos';if(E&&E.id===id)leave();save(id,{...d,deleted:true});toast(`Borraste ${d.name}.`,()=>save(id,{...d,deleted:false}))};
-window.Planos={parse,rename,after,list,sync(){list();sync()},open,save,getBase,bases,mem,floors,others,brief,modelOf,thumbOf,tiny,has,vector,naming,tidy,met,KN,img,docs,live,info,paint,shapes,bounds,ST,ORDER,layer,NET,clean,get E(){return E},get V3(){return V3},edit,select,tool,uid,m2,mt,cm,wait,shell,fit,route,setEsp,getAll,refs,netPaths,extent};
+window.Planos={parse,rise,rename,after,list,sync(){list();sync()},open,save,getBase,bases,mem,floors,others,brief,modelOf,thumbOf,tiny,has,vector,naming,tidy,met,KN,img,docs,live,info,paint,shapes,bounds,ST,ORDER,layer,NET,clean,get E(){return E},get V3(){return V3},edit,select,tool,uid,m2,mt,cm,wait,shell,fit,route,setEsp,getAll,refs,netPaths,extent};
 addEventListener('hashchange',route);route();
 })();

@@ -2,7 +2,7 @@
 const {chromium}=require('playwright'),serve=require('./serve.js');
 (async()=>{const s=await serve(),b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']}),p=await b.newPage({viewport:{width:1440,height:900}});p.setDefaultTimeout(9000);const err=[];let bad=0;const ok=(n,c,x)=>{if(!c)bad++;console.log(c?'ok  ':'MAL ',n,x===undefined?'':JSON.stringify(x).slice(0,300))};
 p.on('pageerror',e=>err.push(e.message+' '+(e.stack||'').split('\n').slice(1,3).join('|')));p.on('console',m=>{if(m.type()==='error'&&!/404/.test(m.text()))err.push(m.text().slice(0,300))});
-await p.goto(`http://127.0.0.1:${s.port}/#plano/h2`);await p.waitForFunction(()=>window.Planos&&Planos.E&&Planos.E.by&&Planos.V3&&Planos.V3.ok,null,{timeout:25000});await p.waitForTimeout(500);await p.screenshot({path:'s1a.png'});
+await p.addInitScript(()=>{try{localStorage.setItem('proyecto','hotel')}catch(e){}});await p.goto(`http://127.0.0.1:${s.port}/#plano/h2`);await p.waitForFunction(()=>window.Planos&&Planos.E&&Planos.E.by&&Planos.V3&&Planos.V3.ok,null,{timeout:25000});await p.waitForTimeout(500);await p.screenshot({path:'s1a.png'});
 await p.click('[data-e=ele]');await p.waitForTimeout(500);await p.screenshot({path:'s1b.png'});ok('la dirección guarda la especialidad',/h2\/ele$/.test(p.url()),p.url());
 await p.click('[data-e=san]');await p.waitForTimeout(400);await p.screenshot({path:'s1c.png'});
 await p.click('[data-e=todas]');await p.waitForTimeout(400);await p.screenshot({path:'s1d.png'});

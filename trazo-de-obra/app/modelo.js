@@ -238,5 +238,9 @@ function center(f){let a=[1/0,1/0,-1/0,-1/0];for(let i=0;i<f.length;i+=2){a[0]=M
   for(let i=1;i<N;i++)for(let j=1;j<N;j++){const x=a[0]+(a[2]-a[0])*i/N,z=a[1]+(a[3]-a[1])*j/N;if(!G.inside(x,z,f))continue;const d=free(f,[x,z]);if(d>best[0])best=[d,[x,z]]}
   /* si el centro de verdad es casi igual de cómodo, va ahí */let A=0,x=0,z=0;for(let i=0,n=f.length;i<n;i+=2){const j=(i+2)%n,c=f[i]*f[j+1]-f[j]*f[i+1];A+=c;x+=(f[i]+f[j])*c;z+=(f[i+1]+f[j+1])*c}if(A){const q=[x/A/3,z/A/3];if(G.inside(q[0],q[1],f)&&free(f,q)>=best[0]*.72)return q.map(R)}
   return best[1].map(R)}
-root.Plano={Base,union,Modelo,fr,at,loc,meet,center,CUT};if(typeof module!=='undefined')module.exports=root.Plano;
+/* un piso que viene de un dibujo se estira para que sus muros lleguen hasta el piso de arriba */
+function common(l){const c={};let w=0,n=0;for(const i in l||{}){const o=l[i];if(!o||o.k!=='muro'||o.h<2000)continue;const q=c[o.h]=(c[o.h]||0)+1;if(q>n){n=q;w=o.h}}return w}
+const HS=new WeakMap;
+function tall(B,h){if(!B||!B.flat||!h)return B;let m=HS.get(B);if(!m)HS.set(B,m={w:common(B.own)});if(!m.w||m.w===h)return B;if(!m[h]){const own={};for(const i in B.own){const o=B.own[i];own[i]=o.h===m.w?{...o,h}:o}m[h]=Object.assign(Object.create(B),{own,h:Math.max(h,B.h)})}return m[h]}
+root.Plano={Base,union,common,tall,Modelo,fr,at,loc,meet,center,CUT};if(typeof module!=='undefined')module.exports=root.Plano;
 })(typeof self!=='undefined'?self:globalThis);
