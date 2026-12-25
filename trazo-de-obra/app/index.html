@@ -135,9 +135,9 @@ dialog{margin:auto auto 10px;padding:22px}.act{flex-direction:column-reverse}.ac
   <div class="t"><div class="head"><h1>Planos</h1><div class="hb"><button id="plNew">Plano nuevo</button><button class="go" id="plUp">Subir archivo</button></div></div><p class="mute" id="plS"></p>
     <input class="file" type="file" id="plF" accept=".ifc,.ifczip,.rvt,.dxf,.dwg,.pdf,image/*" multiple tabindex="-1" aria-label="Elegir archivos">
     <div id="plZ" class="up2"><button class="go" data-up1>Subir el modelo<small>Revit (IFC), DXF, PDF o imagen</small></button><button data-new1>Dibujar desde cero<small>Empieza con un cuarto y sigue</small></button></div>
-    <div class="seg" id="plE" role="group" aria-label="Especialidad"></div><div class="cards" id="plM"></div></div>
+    <div class="seg" id="plE" role="group" aria-label="Especialidad"></div><div class="cards" id="plM"></div><button id="plD" hidden>Descargar los planos en PDF</button></div>
   <div class="t" id="plMineT" hidden><h2>Otros planos</h2><div class="cards" id="plMine"></div></div>
-  <div class="t" id="plSh" hidden><h2>Láminas</h2><p class="mute" style="margin-top:4px" id="shT"></p><div class="seg" id="shG" role="group" aria-label="Tipo de lámina"></div><div class="seg" id="shR" role="group" aria-label="Grupo de láminas"></div><div class="cards" id="shL"></div></div>
+  <div class="t" id="plSh" hidden><h2>Láminas</h2><p class="mute" style="margin-top:4px" id="shT"></p><div class="seg" id="shG" role="group" aria-label="Tipo de lámina"></div><div class="cards" id="shL"></div><button id="shM" class="quiet" hidden></button></div>
   <div class="t" id="plQ" hidden><div class="head"><h2>Cantidades</h2><div class="hb" id="qzB"></div></div><div id="qz"></div></div>
 </section>
 
@@ -209,7 +209,8 @@ dialog{margin:auto auto 10px;padding:22px}.act{flex-direction:column-reverse}.ac
   <div class="act"><button type="button" data-x>Cancelar</button><button class="go">Ajustar</button></div></form></dialog>
 <dialog id="dOut" aria-labelledby="ouH"><div class="stack"><h2 id="ouH">Descargar</h2><div id="ouB" class="stack"></div><p class="err" id="ouE" role="alert"></p><div class="act"><button type="button" data-x>Cerrar</button></div></div></dialog>
 <dialog id="dImp" aria-labelledby="imH"><div class="stack"><h2 id="imH"></h2><div id="imB" class="stack"></div><div class="act" id="imA"><button type="button" data-x>Cerrar</button></div></div></dialog>
-<dialog id="dSheet" aria-labelledby="shH"><div class="head" style="margin:0"><h3 id="shH"></h3><div style="display:flex;gap:8px"><button id="shF">Ver completa</button><button class="go" data-x>Cerrar</button></div></div><div id="shB" tabindex="0" aria-label="Lámina. Arrastra para moverla, usa la rueda o dos dedos para acercar"></div></dialog>
+<dialog id="dSheet" aria-labelledby="shH"><div class="head shh"><h3 id="shH"></h3><div class="hb"><button id="shP" aria-label="Lámina anterior">‹</button><button id="shN" aria-label="Lámina siguiente">›</button><button id="shF">Ver completa</button><button data-x>Cerrar</button></div></div><div id="shB" tabindex="0" aria-label="Lámina. Arrastra para moverla, usa la rueda o dos dedos para acercar"></div><div class="hb shf"><button class="go" id="shD">Dibujar encima</button><button id="shE">Cambiar nombre</button><button id="shX">Borrar</button></div></dialog>
+<dialog id="dEsc" aria-labelledby="esH"><div class="stack"><div><h2 id="esH">¿A qué escala está?</h2><p class="mute">Así lo que dibujes encima queda con la medida real.</p></div><div class="acts2" id="esB"></div><div class="act"><button type="button" data-x>Cancelar</button></div></div></dialog>
 <div id="toast" role="status" hidden></div>
 
 <script src="obra.js"></script>

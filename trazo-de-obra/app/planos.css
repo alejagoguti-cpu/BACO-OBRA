@@ -7,7 +7,7 @@
 .ib svg,.tools svg,.lay svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
 #edF{width:auto;max-width:300px;min-width:0;background:none;font-size:17px;font-weight:600;letter-spacing:-.02em;padding:8px 30px 8px 8px;min-height:44px;border-radius:12px;text-overflow:ellipsis;cursor:pointer}
 #edF:hover{background:var(--bg)}
-#edS{font-size:14px;color:var(--mute);white-space:nowrap}
+#edSt{font-size:14px;color:var(--mute);white-space:nowrap}
 .ed .sp{flex:1}
 /* especialidades: qué se ve y qué se dibuja */
 .esp{grid-area:esp;display:flex;align-items:center;gap:6px;padding:0 14px;border-bottom:1px solid var(--line);background:var(--card);overflow-x:auto;scrollbar-width:none;min-width:0;position:relative}.esp::-webkit-scrollbar{display:none}
@@ -50,12 +50,12 @@
 .seg{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}.seg button{min-height:44px;padding:8px 16px;font-size:15px}.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
 .steps{margin:0;padding-left:22px;display:grid;gap:8px}
 #dSheet{width:min(1240px,calc(100vw - 20px));max-width:none;padding:14px;height:calc(100vh - 20px);height:calc(100dvh - 20px);max-height:none;overflow:hidden}
-#dSheet[open]{display:grid;grid-template-rows:auto 1fr;gap:10px}
+#dSheet[open]{display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr);gap:10px}.head.shh{margin:0;display:flex;flex-direction:row;flex-wrap:nowrap;align-items:center;justify-content:space-between;gap:12px}.shh h3{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}#shP,#shN{width:48px;padding:0;font-size:24px;line-height:1}.shf{justify-content:flex-start}.acts2{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.acts2 .w{grid-column:1/-1}
 #shB{overflow:hidden;background:#fff;border:1px solid var(--line);border-radius:14px;touch-action:none;cursor:grab;position:relative}#shB img{position:absolute;left:0;top:0;transform-origin:0 0;max-width:none;-webkit-user-drag:none;user-select:none}
 #toast{z-index:40}
 @media(max-width:900px){
 .ed{grid-template:"top" 52px "esp" 48px "main" 1fr/minmax(0,1fr)}.esp{padding:0 8px;gap:2px}.ed .esp button{padding:6px 12px;min-height:44px}
-.ed .top2{padding:0 4px;gap:0}.ed .top2 .ib{padding:8px 10px}.ed .top2 .w{display:none}#edF{max-width:44vw;font-size:16px;padding-right:22px}#edS{display:none}
+.ed .top2{padding:0 4px;gap:0}.ed .top2 .ib{padding:8px 10px}.ed .top2 .w{display:none}#edF{max-width:44vw;font-size:16px;padding-right:22px}#edSt{display:none}
 .v3{position:absolute;right:10px;top:110px;width:36vw;height:36vw;max-width:220px;max-height:220px;border:0;border-radius:18px;box-shadow:0 6px 22px #0c0e1433;z-index:3}
 .v3>button{inset:0;width:100%;height:100%;opacity:0}
 .ed.big .v3{position:relative;inset:auto;z-index:1;width:auto;height:auto;max-width:none;max-height:none;border-radius:0;box-shadow:none}
@@ -74,3 +74,8 @@
 .cards.pr{grid-template-columns:repeat(auto-fill,minmax(280px,1fr));margin-top:0;gap:14px}.pr .card{background:var(--card);border-radius:24px}.pr .card img,.pr .card .no-img{border:0;border-radius:0;aspect-ratio:16/10;object-fit:cover;background:#f6f8fc}.pr .card>span:last-child{padding:16px 20px 18px;font-size:19px;letter-spacing:-.02em}.pr .card:hover{outline:2px solid var(--blue);filter:none}
 @media(max-width:900px){.cards.pr{grid-template-columns:1fr}#plE{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-right:-20px;padding-right:20px}}
 .im{margin:0}.im span:first-child{white-space:nowrap}.im span:last-child{white-space:normal!important;text-align:right;color:var(--ink)!important}
+#plD{margin-top:18px}.dl{width:100%;text-align:left;border-radius:20px;padding:14px 20px}.dl small{display:block;font-weight:400;font-size:14px;opacity:.78;margin-top:1px}#ouB{gap:10px}#ouB .two{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:4px}#ouB .two label{min-width:0}#ouB select{width:100%}
+.qg{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:26px 40px;margin-top:18px}.qg h3{margin:0}.qg p{margin:2px 0 0}.qg .rl{margin-top:8px}.qg .quiet{margin:4px 0 0 -8px}#qz .seg{margin-top:14px}
+@media(max-width:900px){#qz .seg{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-right:-20px;padding-right:20px}.qg{grid-template-columns:1fr}#plD{width:100%}}
+@media(max-width:900px){#dSheet{padding:10px;border-radius:22px}.shh .hb{width:auto;flex:none}.shh .hb button{flex:none}.shh #shF{display:none}.shh h3{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;font-size:17px;line-height:1.2}#dSheet .shf button{flex:1;padding-left:8px;padding-right:8px;white-space:nowrap}#dSheet .shh button{padding-left:14px;padding-right:14px}#shP,#shN{width:44px;padding:0!important}}#ouB label{gap:7px}
+#v3.nada::after{content:'Lo que dibujes sale aquí en 3D';position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:14px;color:var(--mute);font-size:14px;line-height:1.35;pointer-events:none}@media(max-width:900px){#v3.nada:not(.big *)::after{font-size:12px;padding:8px}}
