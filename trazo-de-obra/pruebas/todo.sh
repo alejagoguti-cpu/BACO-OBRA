@@ -8,6 +8,10 @@ al.js
 vt.js
 nv3.js
 nv3.js cel
+rr.js $S/rvt/aa_r.ifc Casa 2026 $S/rvt/samples/aa2026.ifc
+rr.js cel $S/rvt/aa_r.ifc Casa 2026
+rr.js cel $S/rvt/core.ifc Oficinas 2024
+rr.js $S/rvt/core.ifc Oficinas 2024
 co.js A
 co.js B
 co.js C

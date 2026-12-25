@@ -153,7 +153,7 @@ async function leer(file,W,api,opt){opt=opt||{};
     const b=G.box(q.v),big=q.t.length/3;let z=null;
     if(c==='muro'){const s=G.section(q.v,q.t,CUT,true),w=G.wall(q.v,q.t,{cut:CUT,cells:9000});const th=G.axis(q.v);if(!w&&th.e<40){r.c=b[1][1]-b[0][1]<260?'zocalo':'acabado';r.k=KIND[r.c]}if(s.loops.length)r.fill=s.loops;else if(b[1][1]<=CUT){r.line=G.top(q.v,q.t).lines;r.low=1}else if(b[0][1]>=CUT)return null;if(w&&r.c==='muro')r.w=w;z=G.exact(q.v,q.t,2,S)}
     else if(c==='columna'){r.fill=G.section(q.v,q.t,Math.min(CUT,(b[0][1]+b[1][1])/2),true).loops;z=G.slim(q.v,q.t,500,3,S)}
-    else if(c==='puerta'||c==='ventana'){const a=G.axis(q.v);r.at=a.at;r.dir=a.dir;r.sz=[R(a.l),R(b[0][1]),R(b[1][1]-b[0][1]),R(a.e)];if(c==='ventana'&&b[0][1]>CUT+700&&!e.cw)r.hi=1;
+    else if(c==='puerta'||c==='ventana'){const a=G.axis(q.v);r.at=a.at;r.dir=a.dir;r.sz=[R(a.l),R(b[0][1]),R(b[1][1]-b[0][1]),R(a.e)];if(q.v.length===24&&q.t.length===36)r.bx=1;if(c==='ventana'&&b[0][1]>CUT+700&&!e.cw)r.hi=1;
       const y=c==='puerta'?b[0][1]+Math.min(1500,(b[1][1]-b[0][1])*.7):b[1][1]<1260?b[1][1]-60:Math.max(CUT,b[0][1]+60);if(c==='ventana'||big<4e4)r.fill=G.section(q.v,q.t,y,true).loops;if(r.fill&&r.fill.length>40)r.fill=r.fill.sort((a,b)=>Math.abs(G.area(b))-Math.abs(G.area(a))).slice(0,40);
       if(c==='puerta'){const d=G.door(big>6e3?G.slim(q.v,q.t,6e3,1.5,S):q);if(d)for(const f of d.leaf.slice(0,1)){const hs=f.hs||1,sw=f.sw||1,A=hs>0?f.b:f.a,B=hs>0?f.a:f.b;r.sw=[A[0],A[1],B[0],B[1],+(f.n[0]*sw).toFixed(4),+(f.n[1]*sw).toFixed(4)]}}
       z=G.slim(q.v,q.t,MAX[c],3,S)}
@@ -174,8 +174,15 @@ async function leer(file,W,api,opt){opt=opt||{};
 }
 /* punto del letrero: centro del contorno o, si cae afuera, el más lejos de los bordes */
 function mid(f){const c=self.Plano?self.Plano.center(f):null;if(c)return c;let x=0,z=0;for(let i=0;i<f.length;i+=2){x+=f[i]*2/f.length;z+=f[i+1]*2/f.length}return[x,z]}
+/* puerta o ventana que llegó como una simple caja, con lo que barre al abrir: si su muro tiene el vano, se acomoda ahí */
+function snug(e,Ws){const[x,z]=e.at,[l,y,h,g]=e.sz;let b=null,bd=1e9;
+  for(const w of Ws){const W=w.w,A=W.a,B=W.b,n=H(B[0]-A[0],B[1]-A[1]),ux=(B[0]-A[0])/n,uz=(B[1]-A[1])/n,k=Math.abs(ux*e.dir[0]+uz*e.dir[1]),side=k>.985?l:k<.17?g:0,deep=side===l?g:l;if(!side||deep<W.e+60)continue;
+    for(const o of W.o){const m=o[2]-o[0],s=(o[0]+o[2])/2,p=x-A[0]-ux*s,q=z-A[1]-uz*s,u=Math.abs(p*ux+q*uz),v=Math.abs(q*ux-p*uz);if(u>120||v>(deep+W.e)/2||Math.abs(m-side)>Math.max(80,side*.15)||Math.abs(W.y+o[1]-y)>250||Math.abs(W.y+o[3]-y-h)>250)continue;if(u+v<bd){bd=u+v;b=[w,o,A[0]+ux*s,A[1]+uz*s,ux,uz,m]}}}
+  if(!b)return;const[w,o,cx,cz,ux,uz,m]=b,t=Math.min(w.w.e,120),y0=w.w.y+o[1],y1=w.w.y+o[3],C=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j])=>[cx+(ux*i*m-uz*j*t)/2,cz+(uz*i*m+ux*j*t)/2]);
+  e.v=[];for(const Y of[y0,y1])for(const p of C)e.v.push(p[0],Y,p[1]);e.t=[0,1,2,0,2,3,4,6,5,4,7,6];for(let i=0;i<4;i++){const j=(i+1)%4;e.t.push(i,i+4,j+4,i,j+4,j)}
+  e.fill=G.section(e.v,e.t,(y0+y1)/2,true).loops;e.at=[cx,cz];e.dir=[ux,uz];e.sz=[R(m),R(y0),R(y1-y0),R(t)];e.hq=w.q0}
 /* muro que aloja cada puerta, ventana y acabado */
 function hosts(L){const Ws=L.filter(e=>e.w),by=new Map();for(const w of Ws)by.set(w.q0,w);
-  for(const e of L){const at=e.at,dir=e.dir,hq=e.hq;delete e.at;delete e.dir;delete e.hq;if(!at)continue;const[x,z]=at;let b=null,bd=1e9;for(const w of hq&&by.has(hq)?[by.get(hq)]:Ws){const A=w.w.a,B=w.w.b,l=H(B[0]-A[0],B[1]-A[1]),ux=(B[0]-A[0])/l,uz=(B[1]-A[1])/l,s=(x-A[0])*ux+(z-A[1])*uz,d=Math.abs((x-A[0])*-uz+(z-A[1])*ux);if(Math.abs(ux*dir[0]+uz*dir[1])<.985||s<-60||s>l+60)continue;const lim=e.c==='acabado'||e.c==='zocalo'?w.w.e/2+130:w.w.e/2+160;if(d<lim&&d<bd){bd=d;b=[w,R(s)]}}if(b){if(e.c==='acabado'||e.c==='zocalo')e.host=b[0].i;else e.h=[b[0].i,b[1]]}}}
+  for(const e of L){if(e.bx)snug(e,by.has(e.hq)?[by.get(e.hq)]:Ws);delete e.bx;const at=e.at,dir=e.dir,hq=e.hq;delete e.at;delete e.dir;delete e.hq;if(!at)continue;const[x,z]=at;let b=null,bd=1e9;for(const w of hq&&by.has(hq)?[by.get(hq)]:Ws){const A=w.w.a,B=w.w.b,l=H(B[0]-A[0],B[1]-A[1]),ux=(B[0]-A[0])/l,uz=(B[1]-A[1])/l,s=(x-A[0])*ux+(z-A[1])*uz,d=Math.abs((x-A[0])*-uz+(z-A[1])*ux);if(Math.abs(ux*dir[0]+uz*dir[1])<.985||s<-60||s>l+60)continue;const lim=e.c==='acabado'||e.c==='zocalo'?w.w.e/2+130:w.w.e/2+160;if(d<lim&&d<bd){bd=d;b=[w,R(s)]}}if(b){if(e.c==='acabado'||e.c==='zocalo')e.host=b[0].i;else e.h=[b[0].i,b[1]]}}}
 self.Lector={leer,tube};if(typeof module!=='undefined')module.exports=self.Lector;
 })(typeof self!=='undefined'?self:globalThis);

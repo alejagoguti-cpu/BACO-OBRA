@@ -500,7 +500,7 @@ function list(){if(!$('plM')||!PID)return;if(LP!==PID){LP=PID;LE='arq';OA=false}
   $('plE').hidden=L.length<2;fill('plE',L.map(e=>`<button data-le="${e.k}" aria-pressed="${LE===e.k}">${e.k==='arq'?'':`<i style="--c:${e.col}"></i>`}${e.n}</button>`).join(''));
   const vis=l=>LE==='arq'?l:l.filter(d=>(d.rd||[]).includes(LE)),when=d=>d.at?'Editado el '+nice(iso(d.at)):'',chg=d=>Object.values(d.els||{}).some(Boolean),
     card=(d,sub)=>{const k=d.id+'|'+LE+'|'+(d.at||0),u=LE==='arq'&&d.th||TH.get(k);return`<button class="card" data-p="${esc(d.id)}">${u?`<img src="${esc(u)}" alt="" loading="lazy">`:`<span class="no-img" data-th="${esc(k)}"></span>`}<span>${esc(d.name)}<small>${sub}</small></span></button>`};
-  $('plM').hidden=!F.length;fill('plM',vis(F).map(d=>card(d,chg(d)?'Con tus cambios':d.q?`${d.q.n===1?'1 cuarto':d.q.n+' cuartos'}${d.q.a?', '+m2(d.q.a):''}`:LE!=='arq'?Rd.EK[LE].n:'Muros, puertas y muebles')).join(''));
+  $('plM').hidden=!F.length;fill('plM',vis(F).map(d=>card(d,chg(d)?'Con tus cambios':d.q?`${d.q.n===1?'1 cuarto':d.q.n?d.q.n+' cuartos':'Sin cuartos'}${d.q.a?', '+m2(d.q.a):''}`:LE!=='arq'?Rd.EK[LE].n:'Muros, puertas y muebles')).join(''));
   const o=vis(O);$('plMineT').hidden=!o.length;$('plMineT').querySelector('h2').textContent=F.length?'Otros planos':'Tus planos';{const n=OA||o.length<=15?o.length:12;fill('plMine',o.slice(0,n).map(d=>card(d,when(d))).join(''));$('plMineA').hidden=n===o.length;$('plMineA').textContent=`Ver ${o.length-n} más`;$('plMineA').onclick=()=>{OA=true;list()}}
   $('plQ').hidden=!A.length||!ready;if(window.Laminas)Laminas.draw();if(window.Salida)Salida.sync();if(document.querySelector('#planos [data-th]')&&!$('planos').hidden)later()}
 /* las miniaturas que faltan se dibujan de a una */
